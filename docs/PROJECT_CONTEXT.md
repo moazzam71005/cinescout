@@ -99,6 +99,8 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    the verifier.
 6. **Show:** a web page with the answer, a filmstrip of all offsets with banding bars, the report with clickable
    fact chips, measurement tables, the band-null map, checks, versions, doctor feedback and a printable report.
+   The web app has three routes: a landing page (`#/`), a sign-in screen for the access code (`#/signin`, checked
+   against `GET /api/session`), and the workspace (`#/app`) with an Upload → Analyse → Review stepper.
 
 ## 7. Results so far (development set, n = 25)
 

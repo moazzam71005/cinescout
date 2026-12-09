@@ -13,6 +13,7 @@ const CODE_KEY = 'cinescout.accessCode'
 export const accessCode = {
   get: () => localStorage.getItem(CODE_KEY) ?? '',
   set: (v: string) => localStorage.setItem(CODE_KEY, v),
+  clear: () => localStorage.removeItem(CODE_KEY),
 }
 
 export class ApiError extends Error {
@@ -41,6 +42,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   health: () => call<Health>('/api/health'),
+  /** 204 if the stored access code is accepted, ApiError(401) if not. */
+  session: () => call<void>('/api/session'),
   create: (files: File[]) => {
     const fd = new FormData()
     files.forEach((f) => fd.append('files', f, (f as File & { relPath?: string }).relPath ?? f.name))

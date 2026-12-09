@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -120,6 +120,11 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
         return Health(ok=True, version=__version__, selector=f"{cfg['method']}-v{cfg['version']}",
                       model_loaded=state["model_loaded"], llm_report_enabled=llm_enabled(),
                       access_code_required=bool(code), jobs_in_progress=store.busy())
+
+    @app.get("/api/session", status_code=204, responses={401: {"model": ErrorBody}})
+    def session():
+        """Check an access code without uploading anything (used by the sign-in screen)."""
+        return Response(status_code=204)
 
     @app.post("/api/analyses", response_model=JobCreated, status_code=202,
               responses={401: {"model": ErrorBody}, 413: {"model": ErrorBody}, 503: {"model": ErrorBody}})

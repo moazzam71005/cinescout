@@ -1,24 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, type AnalysisResult, type Issue, type JobStatus } from './api/client'
+import { accessCode, api, ApiError, type AnalysisResult, type Health, type Issue, type JobStatus } from './api/client'
 import { TopBar } from './components/TopBar'
 import { Upload } from './components/Upload'
 import { Analysing } from './components/Analysing'
 import { Result } from './components/Result'
+import { Landing } from './components/Landing'
+import { SignIn } from './components/SignIn'
 
 type View =
   | { kind: 'upload' }
   | { kind: 'run'; id: string; status?: JobStatus; lost?: string }
   | { kind: 'result'; id: string; result: AnalysisResult }
 
+type Page = 'landing' | 'signin' | 'app'
+const pageFromHash = (): Page => (location.hash === '#/signin' ? 'signin' : location.hash === '#/app' ? 'app' : 'landing')
+const go = (p: Page) => { location.hash = p === 'landing' ? '#/' : `#/${p}` }
+
 export default function App() {
+  const [page, setPage] = useState<Page>(pageFromHash)
+  const [health, setHealth] = useState<Health>()
+  const [hasCode, setHasCode] = useState(!!accessCode.get())
+  const [notice, setNotice] = useState<string>()
   const [view, setView] = useState<View>({ kind: 'upload' })
   const [files, setFiles] = useState<File[]>([])
   const [problem, setProblem] = useState<{ issues?: Issue[]; message?: string; retry?: boolean }>()
   const [submitting, setSubmitting] = useState(false)
   const poll = useRef<number | undefined>(undefined)
   const live = useRef<HTMLDivElement>(null)
+  const needCode = health?.access_code_required ?? true
+
+  useEffect(() => {
+    const on = () => setPage(pageFromHash())
+    window.addEventListener('hashchange', on)
+    api.health().then(setHealth).catch(() => {})
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+
+  // The workspace needs a code when the server asks for one.
+  useEffect(() => {
+    if (page === 'app' && health && needCode && !hasCode) go('signin')
+  }, [page, health, needCode, hasCode])
 
   const stopPolling = () => window.clearTimeout(poll.current)
+
+  const expired = useCallback(() => {
+    stopPolling()
+    accessCode.clear()
+    setHasCode(false)
+    setNotice("That access code didn't work. Sign in again; your files are kept.")
+    setView({ kind: 'upload' })
+    go('signin')
+  }, [])
 
   const watch = useCallback((id: string) => {
     const tick = async () => {
@@ -44,15 +76,14 @@ export default function App() {
         if (e instanceof ApiError && e.status === 404) {
           setView({ kind: 'run', id, lost: 'The server restarted, so this analysis was lost. Please upload again — your files are kept.' })
         } else if (e instanceof ApiError && e.status === 401) {
-          setProblem({ message: e.message })
-          setView({ kind: 'upload' })
+          expired()
         } else {
           poll.current = window.setTimeout(tick, 2000) // transient network error: keep trying
         }
       }
     }
     tick()
-  }, [])
+  }, [expired])
 
   useEffect(() => stopPolling, [])
   useEffect(() => {
@@ -60,7 +91,7 @@ export default function App() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  useEffect(() => { window.scrollTo({ top: 0 }) }, [view.kind])
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [view.kind, page])
 
   const analyse = async () => {
     setProblem(undefined)
@@ -70,7 +101,8 @@ export default function App() {
       setView({ kind: 'run', id })
       watch(id)
     } catch (e) {
-      setProblem({ message: e instanceof Error ? e.message : String(e), retry: true })
+      if (e instanceof ApiError && e.status === 401) expired()
+      else setProblem({ message: e instanceof Error ? e.message : String(e), retry: true })
     } finally {
       setSubmitting(false)
     }
@@ -81,17 +113,28 @@ export default function App() {
     setView({ kind: 'upload' })
   }
 
+  const start = () => go(!needCode || hasCode ? 'app' : 'signin')
+
+  if (page === 'landing') return <Landing needCode={needCode} signedIn={hasCode} onStart={start} />
+  if (page === 'signin')
+    return <SignIn notice={notice} onBack={() => go('landing')}
+                   onDone={() => { setHasCode(true); setNotice(undefined); go('app') }} />
+
+  const step = view.kind === 'upload' ? 0 : view.kind === 'run' ? 1 : 2
   return (
-    <>
+    <div className="app">
       <TopBar
+        step={step}
+        onHome={() => go('landing')}
         label={view.kind === 'result' ? `${view.result.series_label} · ${view.result.n_images} images` : undefined}
         onNew={view.kind === 'result' ? () => { setFiles([]); setProblem(undefined); reset() } : undefined}
+        onSignOut={needCode ? () => { stopPolling(); accessCode.clear(); setHasCode(false); reset(); go('landing') } : undefined}
       />
       <div ref={live} className="sr-only" aria-live="polite" />
       <main>
         {view.kind === 'upload' && (
           <Upload files={files} setFiles={(f) => { setFiles(f); setProblem(undefined) }} onAnalyse={analyse}
-                  submitting={submitting} problem={problem} />
+                  submitting={submitting} problem={problem} health={health} />
         )}
         {view.kind === 'run' && <Analysing status={view.status} lost={view.lost} onCancel={reset} />}
         {view.kind === 'result' && <Result id={view.id} result={view.result} />}
@@ -99,9 +142,9 @@ export default function App() {
       <footer className="caption">
         Research prototype · Not for clinical decisions ·{' '}
         {view.kind === 'result'
-          ? <span className="num">v{view.result.versions.app} · {view.result.versions.selector}</span>
-          : 'v0.1'}
+          ? <span className="mono">v{view.result.versions.app} · {view.result.versions.selector}</span>
+          : <span className="mono">v{health?.version ?? '0.1'}</span>}
       </footer>
-    </>
+    </div>
   )
 }

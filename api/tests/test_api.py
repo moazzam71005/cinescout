@@ -123,3 +123,8 @@ def test_too_many_files_413(client):
 def test_openapi_has_contract(client):
     spec = client.get("/openapi.json").json()
     assert "AnalysisResult" in spec["components"]["schemas"]
+
+
+def test_session_checks_access_code(client):
+    assert client.get("/api/session", headers={"x-access-code": "nope"}).status_code == 401
+    assert client.get("/api/session", headers={"x-access-code": "cine"}).status_code == 204

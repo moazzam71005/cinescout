@@ -24,6 +24,28 @@
     }
    }
   },
+  "/api/session": {
+   "get": {
+    "summary": "Session",
+    "description": "Check an access code without uploading anything (used by the sign-in screen).",
+    "operationId": "session_api_session_get",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/analyses": {
    "post": {
     "summary": "Create",

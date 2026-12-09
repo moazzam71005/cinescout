@@ -7,6 +7,7 @@ import { Sheet } from './Sheet'
 import { Report } from './Report'
 import { Evidence } from './Evidence'
 import { Feedback } from './Feedback'
+import { Curve } from './Curve'
 
 export function Layered({ row, overlay, alt }: { row: ImageRow; overlay: boolean; alt: string }) {
   return (
@@ -45,6 +46,10 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
       <div className="grid">
         <div className="card hero">
           <Layered row={heroRow} overlay={overlay} alt={altFor(heroRow, !sel.abstain)} />
+          <div className="hud" aria-hidden="true">
+            <span className="mono">IMG {String(heroRow.image_no).padStart(2, '0')} · {fmtHz(heroRow.offset_hz)}</span>
+            {!sel.abstain && <span className="pill accent mono">recommended</span>}
+          </div>
           <div className="toggles">
             <button className="toggle" aria-pressed={overlay} onClick={() => setOverlay(!overlay)}>
               <CircleHalf size={14} aria-hidden="true" /> Heart outline &amp; banding
@@ -63,7 +68,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
             </>
           ) : (
             <>
-              <div className="caption">Recommended</div>
+              <span className="eyebrow">Recommended</span>
               <h1 className="display num" id="h-res">Image {sel.image_no}</h1>
               <div className="hz">
                 <span className="v num">{fmtHz(sel.offset_hz)}</span>
@@ -88,6 +93,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
                 {neighbours[0] && (<><dt>Best neighbour (image {neighbours[0].image_no})</dt><dd>{num3(neighbours[0].homogeneity)}</dd></>)}
                 <dt>Margin to next best</dt><dd>{sel.margin_to_next == null ? '—' : sel.margin_to_next.toFixed(3)}</dd>
               </dl>
+              <Curve result={result} highlight={highlight} />
             </>
           )}
           <Feedback id={id} recommended={recommended} picking={picking} picked={picked}
@@ -96,12 +102,15 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
         </div>
       </div>
 
+      <div className="card section-card">
       <Filmstrip rows={rows} result={result} highlight={highlight} picking={picking} picked={picked}
                  onOpen={(n) => setOpen(n)} onPick={(n) => setPicked(n)} />
+      </div>
 
-      <Report report={result.report} facts={result.facts} onHighlight={setHighlight} />
-
-      <Evidence result={result} highlight={highlight} />
+      <div className="grid-2">
+        <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>
+        <div className="card section-card"><Evidence result={result} highlight={highlight} /></div>
+      </div>
 
       <div className="row no-print" style={{ justifyContent: 'flex-end', marginTop: '1.5rem' }}>
         <button className="btn btn-plain" onClick={() => window.print()}>

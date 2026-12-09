@@ -8,6 +8,8 @@ const shots = process.env.SHOTS_DIR
 
 async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean; block?: boolean } = {}) {
   let polls = 0
+  await page.route('**/api/session', (r) => r.request().headers()['x-access-code'] === 'demo'
+    ? r.fulfill({ status: 204, body: '' }) : r.fulfill({ status: 401, json: { detail: "That access code didn't work." } }))
   await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, version: '0.1.0', selector: 'x', model_loaded: true,
     llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0 } }))
   await page.route('**/api/analyses', (r) =>
@@ -24,20 +26,31 @@ async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean
   await page.route('**/api/feedback', (r) => r.fulfill({ status: 204, body: '' }))
 }
 
+async function signedIn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('cinescout.accessCode', 'demo'))
+  await page.goto('/#/app')
+  await expect(page.getByRole('heading', { name: 'Choose the best frequency offset.' })).toBeVisible()
+}
+
 async function addFiles(page: Page) {
   await page.locator('input[type=file]').first().setInputFiles(
     Array.from({ length: 12 }, (_, i) => ({ name: `img${i + 2}.dcm`, mimeType: 'application/dicom', buffer: Buffer.from('DICM') })))
 }
 
-test('upload → analysing → result → feedback', async ({ page }) => {
+test('hero → sign in → upload → analysing → result → feedback', async ({ page }) => {
   await mockApi(page)
   await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Find the cleanest frequency offset in seconds.' })).toBeVisible()
+  if (shots) { await page.waitForTimeout(3800); await page.screenshot({ path: `${shots}/0-hero.png`, fullPage: true }) }
+  await page.getByRole('button', { name: 'Sign in to start' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByLabel('Access code').fill('demo')
+  if (shots) await page.screenshot({ path: `${shots}/0-signin.png` })
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('heading', { name: 'Choose the best frequency offset.' })).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/1-upload.png`, fullPage: true })
   await addFiles(page)
   await expect(page.getByText('12 files')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Analyse' })).toBeDisabled()
-  await page.getByLabel('Access code').fill('demo')
   await page.getByRole('button', { name: 'Analyse' }).click()
   await expect(page.getByRole('heading', { name: 'Analysing the series' })).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/2-analysing.png` })
@@ -63,19 +76,33 @@ test('upload → analysing → result → feedback', async ({ page }) => {
 })
 
 test('wrong access code is shown next to the field', async ({ page }) => {
-  await mockApi(page, { failCode: true })
-  await page.goto('/')
-  await addFiles(page)
+  await mockApi(page)
+  await page.goto('/#/signin')
   await page.getByLabel('Access code').fill('nope')
-  await page.getByRole('button', { name: 'Analyse' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByText("That access code didn't work.")).toBeVisible()
+  await expect(page.getByLabel('Access code')).toHaveAttribute('aria-invalid', 'true')
+})
+
+test('workspace without a code redirects to sign in', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/#/app')
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+})
+
+test('code rejected at upload sends you back to sign in', async ({ page }) => {
+  await mockApi(page, { failCode: true })
+  await signedIn(page)
+  await addFiles(page)
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByText(/Sign in again/)).toBeVisible()
 })
 
 test('block issue returns to upload with message, fix and files kept', async ({ page }) => {
   await mockApi(page, { block: true })
-  await page.goto('/')
+  await signedIn(page)
   await addFiles(page)
-  await page.getByLabel('Access code').fill('demo')
   await page.getByRole('button', { name: 'Analyse' }).click()
   await expect(page.getByRole('alert')).toContainText('Upload one frequency-scout series at a time.')
   await expect(page.getByText('12 files')).toBeVisible()
@@ -84,9 +111,8 @@ test('block issue returns to upload with message, fix and files kept', async ({ 
 
 test('server restart while polling asks to upload again', async ({ page }) => {
   await mockApi(page, { restart: true })
-  await page.goto('/')
+  await signedIn(page)
   await addFiles(page)
-  await page.getByLabel('Access code').fill('demo')
   await page.getByRole('button', { name: 'Analyse' }).click()
   await expect(page.getByText(/server restarted/)).toBeVisible()
   await page.getByRole('button', { name: 'Upload again' }).click()

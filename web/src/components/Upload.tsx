@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLineUp, LockSimple, Warning, WarningOctagon } from '@phosphor-icons/react'
-import { accessCode, api, type Issue } from '../api/client'
+import { useRef, useState } from 'react'
+import { CheckCircle, FileArchive, FolderOpen, LockSimple, Warning, WarningOctagon, ArrowRight, Cpu } from '@phosphor-icons/react'
+import type { Health, Issue } from '../api/client'
 import { filesFromDrop, isJunk } from '../lib/files'
 import { fmtBytes, MAX_BYTES, MAX_FILES } from '../lib/format'
 
@@ -10,116 +10,121 @@ type Props = {
   onAnalyse: () => void
   submitting: boolean
   problem?: { issues?: Issue[]; message?: string; retry?: boolean }
+  health?: Health
 }
 
-export function Upload({ files, setFiles, onAnalyse, submitting, problem }: Props) {
+export function Upload({ files, setFiles, onAnalyse, submitting, problem, health }: Props) {
   const [over, setOver] = useState(false)
-  const [code, setCode] = useState(accessCode.get())
-  const [needCode, setNeedCode] = useState(true)
   const input = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    api.health().then((h) => setNeedCode(h.access_code_required)).catch(() => {})
-  }, [])
 
   const kept = files.filter((f) => !isJunk(f))
   const bytes = kept.reduce((s, f) => s + f.size, 0)
   const tooMany = kept.length > MAX_FILES
   const tooBig = bytes > MAX_BYTES
-  const codeBad = problem?.message?.includes('access code')
-  const why = !kept.length ? '' : tooMany || tooBig ? 'Too much data for one series.' : needCode && !code ? 'Add the access code to analyse.' : ''
-  const canGo = kept.length > 0 && !tooMany && !tooBig && (!needCode || !!code) && !submitting
-
+  const canGo = kept.length > 0 && !tooMany && !tooBig && !submitting
   const take = (list: File[]) => setFiles(list)
-  const go = () => {
-    accessCode.set(code.trim())
-    onAnalyse()
-  }
 
   return (
-    <section className="screen" aria-labelledby="h-up">
-      <h1 className="display" id="h-up">Choose the best frequency offset.</h1>
-      <p className="lede muted">
-        Drop a bSSFP frequency-scout series. CineScout finds the image with the most even signal over the heart and explains why.
-      </p>
+    <section className="screen workspace" aria-labelledby="h-up">
+      <div className="ws-main">
+        <span className="eyebrow">New analysis</span>
+        <h1 className="display" id="h-up">Choose the best frequency offset.</h1>
+        <p className="lede muted">
+          Drop a bSSFP frequency-scout series. CineScout finds the image with the most even signal over the heart and explains why.
+        </p>
 
-      <button
-        type="button"
-        className={`drop${over ? ' over' : ''}${kept.length ? ' has' : ''}`}
-        onClick={() => input.current?.click()}
-        onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
-        onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-        onDragLeave={() => setOver(false)}
-        onDrop={async (e) => { e.preventDefault(); setOver(false); take(await filesFromDrop(e.dataTransfer)) }}
-        aria-describedby="drop-hint"
-      >
-        <div>
-          <ArrowLineUp size={32} className="icon" aria-hidden="true" />
-          <div className="title" style={{ margin: '.5rem 0 .3rem' }}>Drop the folder or .zip</div>
-          <div className="muted" id="drop-hint">or click to choose files</div>
-        </div>
-      </button>
-      <input ref={input} type="file" multiple hidden onChange={(e) => take(Array.from(e.target.files ?? []))} />
-      <input ref={folder} type="file" hidden {...({ webkitdirectory: '' } as object)}
-             onChange={(e) => take(Array.from(e.target.files ?? []))} />
-      <div className="row" style={{ marginTop: '.5rem' }}>
-        <button className="link" type="button" onClick={() => folder.current?.click()}>Choose a folder instead</button>
-      </div>
-
-      {kept.length > 0 && (
-        <div className="summary">
+        <button
+          type="button"
+          className={`drop${over ? ' over' : ''}${kept.length ? ' has' : ''}`}
+          onClick={() => input.current?.click()}
+          onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+          onDragLeave={() => setOver(false)}
+          onDrop={async (e) => { e.preventDefault(); setOver(false); take(await filesFromDrop(e.dataTransfer)) }}
+          aria-describedby="drop-hint"
+        >
+          <span className="corner tl" aria-hidden="true" /><span className="corner tr" aria-hidden="true" />
+          <span className="corner bl" aria-hidden="true" /><span className="corner br" aria-hidden="true" />
           <div>
-            <div className="callout num">{kept.length} file{kept.length > 1 ? 's' : ''} · {fmtBytes(bytes)}</div>
-            {why && <div className="caption" role="status">{why}</div>}
-            {(tooMany || tooBig) && (
-              <div className="caption">Limit {MAX_FILES} files and 60 MB. Upload only the scout folder, or zip just that folder.</div>
+            <span className="drop-icon">{kept.length ? <CheckCircle size={30} weight="fill" aria-hidden="true" /> : <FileArchive size={30} aria-hidden="true" />}</span>
+            <div className="title" style={{ margin: '1rem 0 .3rem' }}>{kept.length ? 'Series ready' : 'Drop the folder or .zip'}</div>
+            <div className="muted callout" id="drop-hint">
+              {kept.length ? 'Click to choose different files' : `or click to choose files · DICOM · up to ${MAX_FILES} files, 60 MB`}
+            </div>
+          </div>
+        </button>
+        <input ref={input} type="file" multiple hidden onChange={(e) => take(Array.from(e.target.files ?? []))} />
+        <input ref={folder} type="file" hidden {...({ webkitdirectory: '' } as object)}
+               onChange={(e) => take(Array.from(e.target.files ?? []))} />
+
+        <div className="summary">
+          <div className="row" style={{ gap: '.75rem' }}>
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => folder.current?.click()}>
+              <FolderOpen size={16} aria-hidden="true" /> Choose a folder
+            </button>
+            {kept.length > 0 && (
+              <div>
+                <div className="callout mono">{kept.length} file{kept.length > 1 ? 's' : ''} · {fmtBytes(bytes)}</div>
+                {(tooMany || tooBig) && (
+                  <div className="caption" role="status">Too much data for one series. Limit {MAX_FILES} files and 60 MB. Upload only the scout folder.</div>
+                )}
+              </div>
             )}
           </div>
-          <button className="btn btn-primary" disabled={!canGo} onClick={go}>
-            {submitting ? 'Uploading…' : problem?.retry ? 'Try again' : 'Analyse'}
+          <button className="btn btn-primary btn-lg" disabled={!canGo} onClick={onAnalyse}>
+            {submitting ? <><span className="spinner" aria-hidden="true" /> Uploading…</> : problem?.retry ? 'Try again' : 'Analyse'}
+            {!submitting && <ArrowRight size={18} weight="bold" aria-hidden="true" />}
           </button>
         </div>
-      )}
 
-      {problem?.issues?.filter((i) => i.severity === 'block').map((i) => (
-        <div className="alert" role="alert" key={i.code}>
-          <WarningOctagon size={20} weight="fill" aria-hidden="true" />
-          <div><b>{i.message}</b><span className="callout muted">{i.fix} Your files are kept.</span></div>
-        </div>
-      ))}
-      {problem?.message && !codeBad && (
-        <div className="alert" role="alert">
-          <WarningOctagon size={20} weight="fill" aria-hidden="true" />
-          <div><b>{problem.message}</b>{problem.retry && <span className="callout muted">Your files are kept.</span>}</div>
-        </div>
-      )}
+        {problem?.issues?.filter((i) => i.severity === 'block').map((i) => (
+          <div className="alert" role="alert" key={i.code}>
+            <WarningOctagon size={20} weight="fill" aria-hidden="true" />
+            <div><b>{i.message}</b><span className="callout muted">{i.fix} Your files are kept.</span></div>
+          </div>
+        ))}
+        {problem?.message && (
+          <div className="alert" role="alert">
+            <WarningOctagon size={20} weight="fill" aria-hidden="true" />
+            <div><b>{problem.message}</b>{problem.retry && <span className="callout muted">Your files are kept.</span>}</div>
+          </div>
+        )}
+      </div>
 
-      {needCode && (
-        <div className="field">
-          <label className="callout" htmlFor="code">Access code</label>
-          <input id="code" type="password" autoComplete="off" value={code} aria-invalid={codeBad}
-                 aria-describedby="code-help" onChange={(e) => setCode(e.target.value)} />
-          <span className="caption" id="code-help" style={codeBad ? { color: 'var(--block)' } : undefined}>
-            {codeBad ? "That access code didn't work." : 'Remembered on this device'}
-          </span>
+      <aside className="ws-side">
+        <div className="card side-card">
+          <h2 className="headline">Before you upload</h2>
+          <ul className="checklist callout">
+            <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> One short-axis frequency-scout series</li>
+            <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> 13 images, −150 to +150 Hz in 25 Hz steps</li>
+            <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> Anonymised before upload</li>
+          </ul>
         </div>
-      )}
-
-      <details className="protocol">
-        <summary>Protocol</summary>
-        <p className="callout num">
-          Image 1 = −150 Hz · 25 Hz steps · sign convention{' '}
-          <span className="pill warn"><LockSimple size={12} aria-hidden="true" /> unconfirmed</span>
-          <br />
-          <span className="caption">Set on the server until the scanner's sign convention is confirmed. Use image numbers.</span>
+        <div className="card side-card">
+          <h2 className="headline">Protocol</h2>
+          <dl className="mini-kv callout">
+            <dt>Image 1</dt><dd className="mono">−150 Hz</dd>
+            <dt>Step</dt><dd className="mono">25 Hz</dd>
+            <dt>Sign convention</dt>
+            <dd><span className="pill warn"><LockSimple size={12} aria-hidden="true" /> unconfirmed</span></dd>
+          </dl>
+          <p className="caption">Set on the server until the scanner's sign convention is confirmed. Use image numbers.</p>
+        </div>
+        <div className="card side-card">
+          <h2 className="headline">Engine</h2>
+          <dl className="mini-kv callout">
+            <dt><Cpu size={14} aria-hidden="true" /> Model</dt>
+            <dd>{health ? <span className={`pill ${health.model_loaded ? 'ok' : 'warn'}`}>{health.model_loaded ? 'ready' : 'loading'}</span> : <span className="pill neutral">…</span>}</dd>
+            <dt>Selector</dt><dd className="mono">{health?.selector ?? '—'}</dd>
+            <dt>In progress</dt><dd className="mono">{health?.jobs_in_progress ?? '—'}</dd>
+          </dl>
+        </div>
+        <p className="note callout">
+          <Warning size={18} weight="fill" aria-hidden="true" />
+          <span>Research prototype. Not for clinical decisions.</span>
         </p>
-      </details>
-
-      <p className="note callout">
-        <Warning size={18} weight="fill" aria-hidden="true" />
-        <span>Research prototype. Not for clinical decisions. Upload only series that were anonymised before upload.</span>
-      </p>
+      </aside>
     </section>
   )
 }
