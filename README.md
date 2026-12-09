@@ -17,6 +17,9 @@ is checked against the measurements before it is shown.
 **Research prototype. Not for clinical decisions.** Final-year project (NUST SEECS). Research code and experiments
 live in a separate repository; this repo is the product only.
 
+New here? Start with **[docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)**: the problem, data, research history,
+decisions, results and open questions.
+
 ## How it works
 
 ```
@@ -71,7 +74,13 @@ research implementation exactly (myocardium Dice 1.0 on all 25).
 
 ## Run locally
 
-Requirements: Python 3.11+, Node 20+, the U-Net weights file `Unet_LVSA_best.pkl` (not in git).
+**Windows, one command** (first run creates the environment and builds the web app):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsun-local.ps1      # then open http://127.0.0.1:8000, code: demo
+```
+
+Manual steps (any OS). Requirements: Python 3.11+, Node 20+, the U-Net weights file `Unet_LVSA_best.pkl` (not in git).
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Windows; use bin/activate elsewhere
