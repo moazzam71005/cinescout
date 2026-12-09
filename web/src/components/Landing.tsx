@@ -1,104 +1,86 @@
-import { ArrowRight, Heartbeat, Scan, ShieldCheck, Waveform, SealCheck, Gauge, HandPalm } from '@phosphor-icons/react'
+import { LockSimple } from '@phosphor-icons/react'
+import type { Health } from '../api/client'
 import { Wordmark } from './Wordmark'
 import { FeaturedFrame, ScoutVisual } from './ScoutVisual'
 
-type Props = { needCode: boolean; signedIn: boolean; onStart: () => void }
+type Props = { needCode: boolean; signedIn: boolean; health?: Health; onStart: () => void }
 
-const STEPS = [
-  { icon: ShieldCheck, title: 'Read and de-identify', body: 'Names, IDs and dates are stripped on arrival. Images are ordered by instance number, so gaps are caught, not hidden.' },
-  { icon: Heartbeat, title: 'Find the heart', body: 'A cardiac U-Net outlines the left-ventricular muscle on every offset and votes on one shared contour.' },
-  { icon: Waveform, title: 'Measure the banding', body: 'Signal evenness, dark-band coverage and trough depth are measured inside the muscle for all 13 offsets.' },
-  { icon: SealCheck, title: 'Recommend and explain', body: 'The most even image wins. Each sentence of the report cites a measurement and is checked before you see it.' },
+const METHOD = [
+  ['Read', 'DICOM files are de-identified on arrival and ordered by instance number, so a missing image is reported, not skipped.'],
+  ['Segment', 'A cardiac U-Net outlines the left-ventricular myocardium on each offset; the outlines are combined by majority vote.'],
+  ['Measure', 'Homogeneity (1 − coefficient of variation), dark-band coverage and trough depth are computed inside that outline.'],
+  ['Select', 'The most homogeneous image is proposed, with the neighbouring images that are nearly as good. No tuned parameters.'],
+  ['Explain', 'A short report cites each measurement it uses; sentences that do not match the numbers are removed before display.'],
 ]
 
-export function Landing({ needCode, signedIn, onStart }: Props) {
-  const cta = !needCode || signedIn ? 'Open workspace' : 'Sign in to start'
+const LIMITS = [
+  'Research prototype. Not for clinical decisions; the reader makes the final choice.',
+  'Developed on 25 patients from one centre. Performance on other scanners is unknown.',
+  'Declines to recommend when two distant offsets tie, the heart is not found, or the protocol differs.',
+  'Uses image numbers. Hz values are shown hedged until the scanner sign convention is confirmed.',
+  'Uploaded files are deleted when the analysis ends; results expire after 30 minutes.',
+]
+
+export function Landing({ needCode, signedIn, health, onStart }: Props) {
+  const open = !needCode || signedIn
   return (
     <div className="landing">
       <header className="nav">
         <Wordmark />
-        <nav aria-label="Page">
-          <a href="#how">How it works</a>
-          <a href="#trust">Safeguards</a>
-          <button className="btn btn-glass" onClick={onStart}>{!needCode || signedIn ? 'Open' : 'Sign in'}</button>
-        </nav>
+        <span className="caption">Research prototype</span>
       </header>
 
-      <section className="hero-block" aria-labelledby="h-hero">
-        <div className="hero-copy">
-          <span className="eyebrow"><Scan size={14} aria-hidden="true" /> Cardiac MRI · bSSFP frequency scouts</span>
-          <h1 id="h-hero" className="hero-title">Find the cleanest frequency offset in seconds.</h1>
-          <p className="hero-sub">
-            CineScout reads a frequency-scout series, outlines the heart and measures banding at every offset.
-            It recommends the most even image and explains why, citing the measurements.
+      <section className="intro" aria-labelledby="h-intro">
+        <div className="intro-copy">
+          <h1 id="h-intro" className="intro-title">Frequency-offset selection for bSSFP cardiac MRI</h1>
+          <p className="intro-sub">
+            Upload a short-axis frequency-scout series. CineScout measures banding over the left-ventricular
+            myocardium at each of the 13 offsets, proposes the most uniform image and shows the measurements behind it.
           </p>
-          <div className="row">
-            <button className="btn btn-primary btn-lg" onClick={onStart}>
-              {cta} <ArrowRight size={18} weight="bold" aria-hidden="true" />
-            </button>
-            <a className="btn btn-ghost btn-lg" href="#how">How it works</a>
-          </div>
-          <dl className="hero-meta">
-            <div><dt>Offsets</dt><dd className="mono">13 · −150 to +150 Hz</dd></div>
-            <div><dt>Per series</dt><dd className="mono">under 30 s</dd></div>
-            <div><dt>Report</dt><dd className="mono">every claim checked</dd></div>
+          <button className="btn btn-primary" onClick={onStart}>{open ? 'Open workspace' : 'Sign in'}</button>
+
+          <dl className="status">
+            <div>
+              <dt>Server</dt>
+              <dd>{health ? <><i className={`led ${health.model_loaded ? 'ok' : 'warn'}`} />{health.model_loaded ? 'Ready' : 'Loading model'}</> : <><i className="led" />Checking…</>}</dd>
+            </div>
+            <div><dt>Selector</dt><dd className="mono">{health?.selector ?? '—'}</dd></div>
+            <div><dt>Protocol</dt><dd className="mono">13 × 25 Hz, −150…+150</dd></div>
+            <div><dt>Sign convention</dt><dd><LockSimple size={13} aria-hidden="true" /> Unconfirmed</dd></div>
           </dl>
         </div>
-        <figure className="hero-panel">
-          <div className="panel-chrome" aria-hidden="true">
-            <span className="mono">SAX scout · 13 offsets</span>
-            <span className="pill accent mono">image 8 · most even</span>
-          </div>
-          <div className="featured">
+
+        <figure className="specimen">
+          <div className="specimen-main">
             <FeaturedFrame />
             <dl className="readout">
-              <div><dt>Recommended</dt><dd className="mono big">Image 8</dd></div>
+              <div><dt>Proposed</dt><dd className="big">Image 8</dd></div>
               <div><dt>Homogeneity</dt><dd className="mono">0.98</dd></div>
-              <div><dt>Muscle in a dark band</dt><dd className="mono">0.0%</dd></div>
-              <div><dt>Acceptable</dt><dd className="mono ok">images 7–9</dd></div>
+              <div><dt>Myocardium in a band</dt><dd className="mono">0.0%</dd></div>
+              <div><dt>Acceptable</dt><dd className="mono">7–9</dd></div>
             </dl>
           </div>
           <ScoutVisual />
-          <figcaption className="caption">Illustration. The dark band moves with the offset; CineScout picks the image where it misses the heart.</figcaption>
+          <figcaption className="caption">Schematic mid-ventricular slice, not patient data. The dark off-resonance bands move with the offset; the proposed image is the one where they miss the myocardium.</figcaption>
         </figure>
       </section>
 
-      <section id="how" className="section" aria-labelledby="h-how">
-        <h2 id="h-how" className="section-title">From upload to a reasoned pick</h2>
-        <p className="section-sub">Four steps, all on the server, no tuning knobs. The same series always gives the same answer.</p>
-        <ol className="steps">
-          {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} className="step-card">
-              <span className="step-icon"><Icon size={22} aria-hidden="true" /></span>
-              <span className="mono step-no">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="headline">{title}</h3>
-              <p className="callout muted">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section id="trust" className="section trust" aria-labelledby="h-trust">
+      <section className="notes">
         <div>
-          <h2 id="h-trust" className="section-title">Built to say “I'm not sure”</h2>
-          <p className="section-sub">
-            When two offsets tie far apart, the heart isn't found, or the protocol looks unfamiliar, CineScout stops and asks for a manual review instead of guessing.
-          </p>
+          <h2 className="headline">Method</h2>
+          <ol className="method">
+            {METHOD.map(([k, v]) => <li key={k}><span className="mono">{k}</span><p>{v}</p></li>)}
+          </ol>
         </div>
-        <ul className="trust-list">
-          <li><HandPalm size={20} aria-hidden="true" /><span><b>Abstains when unsure.</b> Shows the reason and still lays out every image for you.</span></li>
-          <li><SealCheck size={20} aria-hidden="true" /><span><b>Verified wording.</b> A sentence that cites a wrong number or image is rejected.</span></li>
-          <li><Gauge size={20} aria-hidden="true" /><span><b>Image numbers first.</b> Hz values stay hedged until the scanner's sign convention is confirmed.</span></li>
-          <li><ShieldCheck size={20} aria-hidden="true" /><span><b>Nothing stored.</b> Uploaded files are deleted when the analysis ends; results expire after 30 minutes.</span></li>
-        </ul>
+        <div>
+          <h2 className="headline">Limits</h2>
+          <ul className="limits">{LIMITS.map((l) => <li key={l}>{l}</li>)}</ul>
+        </div>
       </section>
 
-      <section className="section cta-band">
-        <h2 className="section-title">Ready with a scout series?</h2>
-        <button className="btn btn-primary btn-lg" onClick={onStart}>
-          {cta} <ArrowRight size={18} weight="bold" aria-hidden="true" />
-        </button>
-      </section>
+      <footer className="caption landing-foot">
+        CineScout <span className="mono">v{health?.version ?? '0.1'}</span> · Final-year project, cardiac MRI
+      </footer>
     </div>
   )
 }

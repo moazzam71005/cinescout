@@ -115,7 +115,7 @@ export default function App() {
 
   const start = () => go(!needCode || hasCode ? 'app' : 'signin')
 
-  if (page === 'landing') return <Landing needCode={needCode} signedIn={hasCode} onStart={start} />
+  if (page === 'landing') return <Landing needCode={needCode} signedIn={hasCode} health={health} onStart={start} />
   if (page === 'signin')
     return <SignIn notice={notice} onBack={() => go('landing')}
                    onDone={() => { setHasCode(true); setNotice(undefined); go('app') }} />
