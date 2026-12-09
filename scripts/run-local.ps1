@@ -29,6 +29,18 @@ if ($Rebuild -or -not (Test-Path (Join-Path $root "web\dist\index.html"))) {
   Pop-Location
 }
 
+# Optional: secrets such as LLM_API_KEY in a git-ignored .env file (KEY=value per line)
+$dotenv = Join-Path $root ".env"
+if (Test-Path $dotenv) {
+  Get-Content $dotenv | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*\s*=' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2
+    Set-Item -Path "env:$($k.Trim())" -Value $v.Trim().Trim('"')
+  }
+  Write-Host "Loaded settings from .env"
+}
+if ($env:LLM_API_KEY) { Write-Host "LLM arbitration: ON ($(if ($env:LLM_MODEL) { $env:LLM_MODEL } else { 'llama-3.3-70b-versatile' }))" -ForegroundColor Cyan }
+else { Write-Host "LLM arbitration: off (no LLM_API_KEY) - disagreements keep the Stage-A pick" -ForegroundColor Yellow }
+
 $env:DEMO_ACCESS_CODE = $Code
 Write-Host ""
 Write-Host "CineScout: http://127.0.0.1:$Port   access code: $Code   (Ctrl+C to stop)" -ForegroundColor Green

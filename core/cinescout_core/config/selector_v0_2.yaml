@@ -1,0 +1,53 @@
+# CineScout selector v0.2 — agentic arbitration (the research Exp 13/18 design, metrics_lab5/agentic_reasoning).
+# Stage A is the frozen, parameter-free v0.1 selector below; on top of it, tools vote, a consistency check
+# routes disagreements to a gated LLM arbitrator, and an audit falls back to Stage A on any failure.
+# (v0.1 header follows.)  CineScout selector v0.1 — frozen, parameter-free (D11).
+# Every constant below was fixed a priori (2026-12-09), before evaluating on the
+# 25-patient development set, and is never tuned on it (D12).
+version: "0.2.0"
+method: agentic_arbitration         # Stage A = v0.1 argmax homogeneity (48 % Top-1, 80 % +-1 on n=25)
+
+protocol:                            # scan-protocol convention (A3)
+  min_hz: -150
+  step_hz: 25
+  sign_convention: inverted          # C1 resolved from the expert GT sheet (1stcohortSAX.xlsx): for all 26 rows the
+                                     # "Manual frequency" entered on the scanner = -1 x image-number Hz (image 7 = 0,
+                                     # image 4 = +75, image 9 = -50). Options: UNCONFIRMED | scanner | inverted.
+
+window:
+  # Acceptable window = contiguous images around the pick whose homogeneity is
+  # at least this fraction of the best (a-priori: within 5 % relative).
+  fraction_of_best: 0.95
+
+abstain:
+  min_myo_pixels: 60                 # fewer -> "no myocardium found"
+  # Ambiguity: an image outside the window and >= 2 images away from the pick that
+  # scores within this relative margin of the best -> two separate candidate regions.
+  rival_margin: 0.02
+  # All offsets poor: best homogeneity below this -> review manually.
+  min_best_homogeneity: 0.50
+
+# Protocol fingerprint of the development cohort (D21). One mismatch -> warn,
+# more than one -> abstain. Excluded on purpose (they vary within the 25 development
+# cases without affecting offset selection): TR (tracks the R-R interval), matrix
+# size/orientation (208x256, 256x208, 256x230 all occur; the U-Net pads/crops).
+fingerprint:
+  sequence_prefix: "*tfi2d1"
+  flip_angle: 50
+  flip_angle_tolerance: 5
+  n_images: 13
+
+# --- v0.2: agentic arbitration (fixed before evaluating v0.2; thresholds taken unchanged from Exp 13) ---
+arbitration:
+  borderline_bfm: 0.06      # Stage-A pick with banded fraction above this -> "borderline", ask the arbitrator
+  reject_bfm: 0.08          # never recommend an image with more than 8 % of the myocardium in a band
+  plateau_images: 1         # votes within +-1 image count as agreement (passband plateau)
+  # Candidates = every image with banded fraction <= reject_bfm (the Exp 13 arbitrator saw the full 13-image
+  # table). Disclosure: the first draft used "votes + top-3 homogeneity"; a no-LLM dry run on the 25 development
+  # cases showed the expert's image outside that list in 4 of 7 routed cases, so this was changed to the
+  # research rule before any LLM evaluation. No other constant was changed.
+  timeout_s: 12
+  voters:                   # the Exp 18 architecture; the neural ranker is off in this deployment
+    homogeneity: {enabled: true,  label: "Signal homogeneity (1 − CoV)"}
+    banding:     {enabled: true,  label: "Banding detector (least myocardium in a band)"}
+    neural:      {enabled: false, label: "ViT + BiLSTM sequence ranker (Exp 17)"}

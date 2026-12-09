@@ -8,6 +8,7 @@ import { Report } from './Report'
 import { Evidence } from './Evidence'
 import { Feedback } from './Feedback'
 import { Curve } from './Curve'
+import { DecisionCard } from './DecisionCard'
 
 export function Layered({ row, overlay, alt }: { row: ImageRow; overlay: boolean; alt: string }) {
   return (
@@ -102,6 +103,8 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
                     onDone={() => { setPicking(false) }} />
         </div>
       </div>
+
+      {result.decision && <DecisionCard d={result.decision} finalImage={recommended} />}
 
       <div className="card section-card">
       <Filmstrip rows={rows} result={result} highlight={highlight} picking={picking} picked={picked}

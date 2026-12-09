@@ -1,47 +1,89 @@
-# CineScout MVP — what's left for you
+# What you need to do (simple version)
 
-Built on 2026-12-09 from `CINESCOUT_MVP_PLAN.md` (research repo `E:\CINE-Test1`). Everything below needs
-a person, an account, or a decision; nothing here blocks running the app locally.
+The app is built and works on this laptop. These steps need **you**, because they need your accounts,
+your doctor or your supervisor. Do them in this order. Tick them off as you go.
 
-## 1. Accounts, repo and secrets (you)
-- [ ] **Create the GitHub repo** (e.g. `cinescout`, private) and push:
-      `git remote add origin <url> && git push -u origin main`. The local repo is committed on `main`.
-- [ ] **Upload the U-Net weights to a private Hugging Face model repo** (e.g. `<you>/cinescout-unet`):
-      file `Unet_LVSA_best.pkl` (107 MB, copy in `core/weights/`, git-ignored). Then the Space build pulls it.
-- [ ] **Create the HF Space** (Docker SDK, CPU basic) — this is the D6 hosting spike. Space settings:
-  - secret `HF_TOKEN` (read access to the weights repo; write access to the feedback dataset)
-  - variable `WEIGHTS_REPO` = `<you>/cinescout-unet`
-  - secret `DEMO_ACCESS_CODE` = a code you share with the doctor
-  - optional: variable `FEEDBACK_REPO` = a **private** HF dataset repo for feedback (D17)
-  - optional, only after the eval gate below: `LLM_REPORT_ENABLED=true`, secret `LLM_API_KEY`, variables `LLM_BASE_URL`, `LLM_MODEL`
-- [ ] **Deploy**: push the repo to the Space (or run the `deploy-space` GitHub workflow with secret `HF_TOKEN` and
-      variable `HF_SPACE`). Then open `/api/health` and time one analysis. If it's too slow or refused,
-      use the fallback in the plan (SEECS VM or paid HF CPU) — same Docker image.
-- [ ] **Docker was not available on the build laptop**, so the image has only been written, not built.
-      The CI `docker` job and the Space build are the first real builds; check their logs.
+---
 
-## 2. People (you, with doctor / supervisor)
-- [x] **C1 sign convention — resolved from the expert GT sheet** (`E:\Dr.UsmanCardioDataset\1stcohortSAX (1).xlsx`):
-      in every row, "Manual frequency" = −1 × image-number Hz (image 7 = 0 Hz, image 4 = +75 Hz, image 9 = −50 Hz).
-      `protocol.sign_convention` is now `inverted`; the app shows the value to enter on the scanner and the report says it.
-- [ ] **Ethics / supervisor sign-off for the host (D14)** before any real patient series is uploaded to a hosted copy.
-- [ ] **Unseen test series**: ask the doctor for 1–3 anonymised series not in the 25 (for the defense demo, and an honest held-out check).
-- [ ] **Expert GT sheet** (`ground_truth_templates/`) still with the doctor — needed for explanation evaluation and the TODO "other scanner adjustments".
+## Step 1 — Get a free LLM key (10 minutes) · needed for the LLM arbitration
 
-## 3. Decisions waiting on data (not blocking the MVP)
-- [ ] **LLM report flag (D20).** Off by default. To measure the gate: set `LLM_API_KEY` (+ optional `LLM_BASE_URL`,
-      `LLM_MODEL`; default Groq `llama-3.3-70b-versatile`) and run `python evals/run_eval.py --data ... --gt ... --llm
-      --out evals/results/llm_gate.json`. Enable `LLM_REPORT_ENABLED=true` for the demo only if ≥ 80 % of cases come back
-      with `source: "llm"` (= passed the verifier). Otherwise the verified template report stays.
-- [ ] **Better selector** (TODOS.md, research): replace `argmax_homogeneity` only if a nested-LOOCV method beats it
-      out-of-sample; release it as a new `core-v0.2` tag (D19) and re-run the eval.
-- [ ] **Team owners (D16)**: core · API/ops · web — write names into README "Owners".
-- [ ] **License**: none added (it's your FYP; pick one or keep private).
+1. Go to **https://console.groq.com**, sign up (free) and click **API Keys → Create API Key**.
+2. Copy the key (it starts with `gsk_`).
+3. In the folder `E:\cinescout`, create a text file named **`.env`** (no other name) containing one line:
+   ```
+   LLM_API_KEY=gsk_paste_your_key_here
+   ```
+   This file is private: git ignores it, so it never goes to GitHub.
+4. Start the app as usual (`powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1`).
+   It should print **"LLM arbitration: ON"**.
+5. Tell me "key is in" — I will run the 25-patient evaluation with the LLM and give you the numbers for the defense.
 
-## 4. Known limitations (say these at the defense)
-- Selector v0.1 = highest myocardial homogeneity, no learned parameters: **12/25 Top-1 (48 %), 20/25 within ±1 (80 %)**
-  on the development set; constant "image 8" gets 28 % / 84 %. Within-±1 is not better than the constant guess — say so.
-- Abstained on 2/25 (both would have been wrong). The acceptable window contains the GT in 15/25 cases.
-- The band-null map is evidence only; the selector doesn't use it.
-- All 25 cases are development cases; there is no unseen test set yet.
-- Results are lost if the Space restarts (in-memory jobs by design); feedback persists only if `FEEDBACK_REPO` is set.
+**Before step 1, ask your supervisor one question:** *"Can we send numbers only (no images, no patient data)
+to an external LLM API (Groq)?"* If the answer is no, tell me — the same code can use a local model instead.
+
+## Step 2 — Ask the doctor for new test cases
+
+Ask Dr. Usman for **1–3 anonymised frequency-scout series that are not among the 25**.
+They are your only honest proof that the tool works on unseen patients, and your live demo at the defense.
+
+## Step 3 — Get permission before putting it online
+
+Ask your supervisor: *"May we host the tool online (Hugging Face) and upload anonymised series to it?"*
+Until they say yes, only use the app on this laptop.
+
+## Step 4 — Put the code on GitHub (15 minutes)
+
+1. On **github.com** click **New repository**, name it `cinescout`, choose **Private**, and create it
+   (don't add a README).
+2. Copy the repository address it shows (like `https://github.com/yourname/cinescout.git`).
+3. Tell me the address and I will push the code, or run this yourself in `E:\cinescout`:
+   ```
+   git remote add origin https://github.com/yourname/cinescout.git
+   git push -u origin main
+   ```
+
+## Step 5 — Put the app online (after step 3 says yes)
+
+1. Make a free account on **https://huggingface.co**.
+2. Tell me when it exists. I'll walk you through the three clicks to create the private model storage and the
+   "Space" (the hosting page), and which settings to paste in. The details are in section "Reference" below.
+
+## Step 6 — Small things
+
+- Write the team members' names in `README.md` under "Owners".
+- Show the doctor the sign rule we took from the sheet (image 1 = +150 Hz on the scanner) and get a quick "yes".
+
+---
+
+## Already done (no action needed)
+
+- [x] Sign convention: taken from the doctor's sheet — the scanner value is −1 × the image-number Hz.
+- [x] Agentic selector v0.2 (the research Exp 13/18 design): tools vote → consistency check →
+      LLM arbitration only when they disagree → audit → fallback. Works without a key (falls back to Stage A).
+- [x] The ViT + BiLSTM ranker (Exp 17) has its own slot in the design and in the app, shown as "off"
+      (Phase 2 — it's slower on free hosting; see `docs/PROJECT_CONTEXT.md`).
+
+## What to say at the defense (honest limits)
+
+- Stage A alone (highest homogeneity): **12/25 exact (48 %), 20/25 within one image (80 %)**. Always picking
+  image 8 would give 28 % / 84 %, so "within one image" alone is not better than that guess — say so.
+- The tools disagree in **7 of 25** cases; only those go to the LLM. The LLM numbers come after Step 1.
+- In research, Exp 18 (ViT + BiLSTM + LLM arbitration) reached 92 % within one image; the LLM changed 5 decisions
+  (4 better, 0 worse). Few cases → promising, not proof.
+- All 25 cases were used during development; there is no unseen test set until Step 2.
+
+---
+
+## Reference (technical details for steps 4–5)
+
+- **Weights**: upload `core/weights/Unet_LVSA_best.pkl` (107 MB) to a *private* Hugging Face model repo
+  (e.g. `<you>/cinescout-unet`).
+- **Space**: Docker SDK, CPU basic. Settings → secrets: `HF_TOKEN` (read the weights repo; write the feedback
+  dataset), `DEMO_ACCESS_CODE` (the code you give the doctor), `LLM_API_KEY`. Variables: `WEIGHTS_REPO`,
+  optional `FEEDBACK_REPO` (a private dataset), optional `LLM_MODEL`.
+- **Deploy**: push the repo to the Space, or run the `deploy-space` GitHub workflow (secret `HF_TOKEN`,
+  variable `HF_SPACE`). Then open `/api/health` and time one analysis.
+- Docker wasn't installed on the build laptop, so the first real image build is the Space/CI build — check its log.
+- The optional LLM *report writer* (`LLM_REPORT_ENABLED=true`) is separate from arbitration; enable it only if
+  `run_eval.py --llm` shows ≥ 80 % of reports passing the verifier.
+- Results live in memory for 30 minutes; feedback is kept only if `FEEDBACK_REPO` is set.

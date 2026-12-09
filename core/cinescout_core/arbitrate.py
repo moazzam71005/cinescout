@@ -1,0 +1,236 @@
+"""Agentic selection, selector v0.2 — the research Exp 13/18 architecture in the product.
+
+    measurement tools vote  ->  consistency check  ->  (only if they disagree) LLM arbitrator  ->  audit
+                                       |                                                         |
+                                  agree: Stage-A pick                          fail: fall back to Stage-A pick
+
+Ported from the research repo (metrics_lab5/agentic_reasoning/core/consistency_checker.py and
+llm_arbitrator.py). Differences, all toward safety:
+  * the LLM sees numbers only (no images, no patient data) and may choose only among audited candidates;
+  * its rationale must cite facts and pass the same verifier as the report, or the sentence is dropped;
+  * without an API key, or on any error/audit failure, the deterministic Stage-A (v0.1) result stands.
+The Exp 17 ViT+BiLSTM ranker is a voter slot in config; it is disabled in this deployment.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+from dataclasses import dataclass, field, asdict
+from typing import Callable, Optional
+
+import httpx
+
+from .explain import Fact
+from .measure import ImageMetrics
+from .select import Selection, window_around
+from .verify import check_sentence
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class Vote:
+    key: str
+    label: str
+    image_no: Optional[int]
+    enabled: bool
+    note: str = ""
+
+
+@dataclass
+class Decision:
+    status: str          # consensus | plateau | borderline | divergent | single | none
+    route: str           # deterministic | llm | llm_unavailable | llm_rejected | llm_error
+    votes: list[Vote]
+    candidates: list[int] = field(default_factory=list)
+    stage_a_image: Optional[int] = None
+    final_image: Optional[int] = None
+    llm_image: Optional[int] = None
+    confidence: str = "high"
+    rationale: list[str] = field(default_factory=list)
+    audit_notes: list[str] = field(default_factory=list)
+    model: Optional[str] = None
+
+    @property
+    def needs_arbitration(self) -> bool:
+        return self.status in ("divergent", "borderline")
+
+    def as_dict(self):
+        return asdict(self)
+
+
+# ----------------------------------------------------------------------------- votes + consistency
+def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict) -> list[Vote]:
+    vc = cfg["arbitration"]["voters"]
+    valid = [r for r in rows if r.homogeneity is not None]
+    votes = []
+    for key in ("homogeneity", "banding", "neural"):
+        c = vc.get(key, {"enabled": False, "label": key})
+        img, note = None, ""
+        if c["enabled"] and valid:
+            if key == "homogeneity":
+                img = sel.image_no  # Stage A (v0.1) pick
+            elif key == "banding":
+                lo = min(r.banded_fraction for r in valid)
+                tied = [r for r in valid if abs(r.banded_fraction - lo) < 1e-4]
+                img = max(tied, key=lambda r: (r.homogeneity, -abs(r.offset_hz))).image_no
+            else:
+                note = "Neural ranker weights are not loaded."
+        elif not c["enabled"]:
+            note = "Not enabled in this deployment."
+        votes.append(Vote(key, c["label"], img, bool(c["enabled"] and img is not None), note))
+    return votes
+
+
+def consistency(rows: list[ImageMetrics], sel: Selection, votes: list[Vote], cfg: dict) -> str:
+    """Exp 13 decision tree, adapted to the active voters."""
+    if sel.image_no is None or sel.abstain_code in ("no_myocardium", "low_homogeneity", "protocol"):
+        return "none"
+    active = [v for v in votes if v.enabled]
+    if len(active) < 2:
+        return "single"
+    a = cfg["arbitration"]
+    order = [r.image_no for r in rows]
+    pos = [order.index(v.image_no) for v in active]
+    pick_bfm = next(r.banded_fraction for r in rows if r.image_no == sel.image_no)
+    if sel.abstain_code == "rival":
+        return "divergent"           # two separate regions tie: the research "conflict" case
+    if pick_bfm is not None and pick_bfm > a["borderline_bfm"]:
+        return "borderline"
+    if len(set(pos)) == 1:
+        return "consensus"
+    if max(pos) - min(pos) <= a["plateau_images"]:
+        return "plateau"
+    return "divergent"
+
+
+def candidates_for(rows: list[ImageMetrics], votes: list[Vote], cfg: dict) -> list[int]:
+    """As in Exp 13: the arbitrator sees the whole series and may choose any image that passes the banding limit."""
+    lim = cfg["arbitration"]["reject_bfm"]
+    return [r.image_no for r in rows if r.banded_fraction is not None and r.banded_fraction <= lim]
+
+
+# ----------------------------------------------------------------------------- LLM
+SYSTEM = (
+    "You are a cardiac MRI physics assistant resolving a disagreement between automated tools that choose the "
+    "best bSSFP frequency-scout image. You see measured facts only. Rules: (1) banded fraction is the share of "
+    "heart muscle inside a dark band; lower is better and an image above 8% is never acceptable; (2) among images "
+    "with similarly low banded fraction prefer higher homogeneity; (3) avoid the extreme offsets unless clearly "
+    "better; (4) choose ONLY from the candidate images given. Write 1-3 short sentences of rationale. Every "
+    "sentence must end with the IDs of the facts it uses, like [F5] or [F5,F7], copy numbers exactly as given "
+    "(a fraction may be written as a percentage with one decimal), refer to images as 'image N', and never mention "
+    "diagnosis, disease, motion or safety. Reply with JSON only: "
+    '{"recommended_image": <int>, "confidence": "high|medium|low", "rationale": ["...", "..."]}'
+)
+
+LLMFn = Callable[[str, str], str]   # (system, user) -> raw text
+
+
+def llm_available() -> bool:
+    return bool(os.environ.get("LLM_API_KEY")) and os.environ.get("LLM_ARBITRATION_ENABLED", "true").lower() == "true"
+
+
+def llm_model() -> str:
+    return os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+
+
+def groq_call(timeout: float) -> LLMFn:
+    def call(system: str, user: str) -> str:
+        r = httpx.post(
+            os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
+            headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
+            json={"model": llm_model(), "temperature": 0, "response_format": {"type": "json_object"},
+                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+            timeout=timeout)
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    return call
+
+
+def _prompt(status: str, votes: list[Vote], candidates: list[int], facts: list[Fact]) -> str:
+    return json.dumps({
+        "situation": status,
+        "votes": [{"tool": v.label, "image": v.image_no} for v in votes if v.enabled],
+        "candidate_images": candidates,
+        "facts": [f.as_dict() for f in facts],
+    })
+
+
+def audit(raw: str, candidates: list[int], rows: list[ImageMetrics], facts: list[Fact],
+          image_numbers: list[int], sign_confirmed: bool, cfg: dict):
+    """Returns (image, confidence, verified sentences, notes); image is None if the audit fails."""
+    notes: list[str] = []
+    m = re.search(r"\{.*\}", raw, re.S)
+    if not m:
+        return None, "low", [], ["no JSON in the reply"]
+    try:
+        d = json.loads(m.group(0))
+        img = int(d["recommended_image"])
+    except (ValueError, KeyError, TypeError) as e:
+        return None, "low", [], [f"unreadable reply ({type(e).__name__})"]
+    if img not in candidates:
+        return None, "low", [], [f"image {img} is not one of the candidates {candidates}"]
+    bfm = next(r.banded_fraction for r in rows if r.image_no == img)
+    if bfm is None or bfm > cfg["arbitration"]["reject_bfm"]:
+        return None, "low", [], [f"image {img} has too much banding"]
+    conf = str(d.get("confidence", "medium")).lower()
+    if conf not in ("high", "medium", "low"):
+        notes.append(f"confidence '{conf}' normalised to medium")
+        conf = "medium"
+    by_id = {f.id: f for f in facts}
+    kept = []
+    raw_sents = d.get("rationale") or []
+    if isinstance(raw_sents, str):
+        raw_sents = [raw_sents]
+    for s in raw_sents[:3]:
+        why = check_sentence(str(s), by_id, set(image_numbers), sign_confirmed)
+        if why:
+            notes.append(f"rationale sentence removed: {why}")
+        else:
+            kept.append(str(s))
+    if not kept:
+        return None, "low", [], notes + ["no rationale sentence passed the verifier"]
+    return img, conf, kept, notes
+
+
+def decide(rows: list[ImageMetrics], sel: Selection, cfg: dict,
+           evidence_fn: Callable[[list[Vote], list[int]], list[Fact]],
+           image_numbers: list[int], sign_confirmed: bool,
+           llm: Optional[LLMFn] = None, use_llm: Optional[bool] = None) -> tuple[Selection, Decision]:
+    votes = cast_votes(rows, sel, cfg)
+    status = consistency(rows, sel, votes, cfg)
+    dec = Decision(status=status, route="deterministic", votes=votes, stage_a_image=sel.image_no,
+                   final_image=None if sel.abstain else sel.image_no,
+                   confidence={"consensus": "high", "plateau": "high", "single": "medium"}.get(status, "low"))
+    if not dec.needs_arbitration:
+        return sel, dec
+    dec.candidates = candidates_for(rows, votes, cfg)
+    enabled = llm_available() if use_llm is None else use_llm
+    if not enabled or not dec.candidates:
+        dec.route = "llm_unavailable"
+        dec.audit_notes.append("LLM arbitration is not configured; the Stage-A result stands."
+                               if dec.candidates else "No candidate passes the banding limit.")
+        return sel, dec
+    evidence = evidence_fn(votes, dec.candidates)  # same IDs as the final FactSheet's first facts
+    fn = llm or groq_call(cfg["arbitration"].get("timeout_s", 12))
+    dec.model = llm_model() if llm is None else "injected"
+    try:
+        raw = fn(SYSTEM, _prompt(status, votes, dec.candidates, evidence))
+    except Exception as e:  # timeout, HTTP, quota -> Stage A
+        log.warning("LLM arbitration call failed: %r", e)
+        dec.route = "llm_error"
+        dec.audit_notes.append(f"LLM call failed ({type(e).__name__}); the Stage-A result stands.")
+        return sel, dec
+    img, conf, sents, notes = audit(raw, dec.candidates, rows, evidence, image_numbers, sign_confirmed, cfg)
+    dec.audit_notes += notes
+    if img is None:
+        dec.route = "llm_rejected"
+        dec.audit_notes.append("The arbitration failed the audit; the Stage-A result stands.")
+        return sel, dec
+    dec.route, dec.llm_image, dec.final_image, dec.confidence, dec.rationale = "llm", img, img, conf, sents
+    r = next(r for r in rows if r.image_no == img)
+    new = Selection(img, r.offset_hz, window_around(rows, img, cfg["window"]["fraction_of_best"]),
+                    False, None, sel.scores, None, None)
+    return new, dec

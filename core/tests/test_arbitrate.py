@@ -1,0 +1,102 @@
+"""Selector v0.2: tool votes -> consistency check -> gated LLM arbitration -> audit (research Exp 13/18)."""
+import json
+
+import pytest
+
+from cinescout_core.arbitrate import decide, cast_votes, consistency
+from cinescout_core.explain import build_evidence, build_facts, template_report
+from cinescout_core.measure import ImageMetrics
+from cinescout_core.select import select, load_config
+from cinescout_core.verify import verify_report
+
+CFG = load_config()
+
+
+def rows(hom: dict[int, float], bfm: dict[int, float]):
+    return [ImageMetrics(i, -150 + (i - 1) * 25.0, hom.get(i, 0.5), bfm.get(i, 0.2), 0.3, 100.0, 50.0)
+            for i in range(1, 14)]
+
+
+# image 8 is most homogeneous but carries some banding; image 5 is band-free and nearly as even -> tools disagree
+DIVERGENT = rows({7: 0.80, 8: 0.86, 9: 0.79, 5: 0.84, 4: 0.7, 6: 0.7},
+                 {7: 0.05, 8: 0.03, 9: 0.06, 5: 0.0, 4: 0.09, 6: 0.04})
+CONSENSUS = rows({7: 0.85, 8: 0.9, 9: 0.84}, {7: 0.0, 8: 0.0, 9: 0.01})
+
+
+def run(r, llm=None, use_llm=True):
+    sel = select(r, CFG)
+    return sel, *decide(r, sel, CFG, lambda v, c: build_evidence(r, True, [], v, c), list(range(1, 14)), True,
+                        llm=llm, use_llm=use_llm)
+
+
+def picker(image, cite_candidate=True, extra=None):
+    def llm(system, user):
+        facts = json.loads(user)["facts"]
+        f = next(f for f in facts if f["kind"] == "candidate" and f["images"] == [image])
+        h, b = f["value"]
+        sents = [f"Image {image} has homogeneity {h} with {b * 100:.1f}% of the heart muscle banded [{f['id']}]."]
+        return json.dumps({"recommended_image": image, "confidence": "medium", "rationale": sents + (extra or [])})
+    return llm
+
+
+def boom(system, user):
+    raise AssertionError("LLM must not be called when the tools agree")
+
+
+def test_neural_ranker_slot_is_shown_disabled():
+    sel = select(CONSENSUS, CFG)
+    v = {x.key: x for x in cast_votes(CONSENSUS, sel, CFG)}
+    assert v["neural"].enabled is False and "Not enabled" in v["neural"].note
+    assert v["homogeneity"].image_no == 8 and v["banding"].image_no == 8
+
+
+def test_consensus_never_calls_llm():
+    _, sel, dec = run(CONSENSUS, llm=boom)
+    assert dec.status == "consensus" and dec.route == "deterministic" and sel.image_no == 8
+
+
+def test_divergent_is_arbitrated_and_report_verifies():
+    _, sel, dec = run(DIVERGENT, llm=picker(5))
+    assert dec.status == "divergent" and dec.route == "llm"
+    assert dec.stage_a_image == 8 and sel.image_no == dec.final_image == 5 and not sel.abstain
+    assert 5 in dec.candidates and 8 in dec.candidates
+    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec)
+    report = template_report(facts, sel, dec)
+    assert not verify_report(report, facts, list(range(1, 14)), True)
+    text = " ".join(s for sec in report for s in sec["sentences"])
+    assert "disagreed" in text and "LLM arbitrator" in text and dec.rationale[0] in text
+
+
+def test_llm_choice_outside_candidates_is_rejected():
+    def bad(system, user):
+        return json.dumps({"recommended_image": 4, "confidence": "high", "rationale": ["Image 4 [F1]."]})
+    _, sel, dec = run(DIVERGENT, llm=bad)
+    assert dec.route == "llm_rejected" and sel.image_no == 8
+
+
+def test_unverified_rationale_sentence_dropped_or_rejected():
+    _, sel, dec = run(DIVERGENT, llm=picker(5, extra=["Image 5 is 99% perfect [F1]."]))
+    assert dec.route == "llm" and len(dec.rationale) == 1
+    assert any("removed" in n for n in dec.audit_notes)
+
+
+def test_no_key_keeps_stage_a_with_verified_caveat():
+    _, sel, dec = run(DIVERGENT, use_llm=False)
+    assert dec.route == "llm_unavailable" and sel.image_no == 8
+    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec)
+    report = template_report(facts, sel, dec)
+    assert not verify_report(report, facts, list(range(1, 14)), True)
+    assert any("no arbitration result" in s for sec in report for s in sec["sentences"])
+
+
+def test_llm_error_falls_back():
+    def down(system, user):
+        raise TimeoutError
+    _, sel, dec = run(DIVERGENT, llm=down)
+    assert dec.route == "llm_error" and sel.image_no == 8
+
+
+def test_heavily_banded_image_never_a_candidate():
+    _, sel, dec = run(DIVERGENT, use_llm=False)
+    by = {r.image_no: r for r in DIVERGENT}
+    assert all(by[c].banded_fraction <= CFG["arbitration"]["reject_bfm"] for c in dec.candidates)

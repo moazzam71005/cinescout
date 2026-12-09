@@ -4,6 +4,15 @@ import path from 'node:path'
 
 // Recorded from a synthetic phantom series (no patient data, D13).
 const done = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixture-result.json'), 'utf8'))
+done.result.decision = {
+  status: 'consensus', route: 'deterministic', candidates: [], stage_a_image: 8, final_image: 8, llm_image: null,
+  confidence: 'high', rationale: [], audit_notes: [], model: null,
+  votes: [
+    { key: 'homogeneity', label: 'Signal homogeneity (1 − CoV)', image_no: 8, enabled: true, note: '' },
+    { key: 'banding', label: 'Banding detector (least myocardium in a band)', image_no: 8, enabled: true, note: '' },
+    { key: 'neural', label: 'ViT + BiLSTM sequence ranker (Exp 17)', image_no: null, enabled: false, note: 'Not enabled in this deployment.' },
+  ],
+}
 const shots = process.env.SHOTS_DIR
 
 async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean; block?: boolean } = {}) {
@@ -59,6 +68,8 @@ test('hero → sign in → upload → analysing → result → feedback', async 
   await expect(page.getByText('sign unconfirmed')).toBeVisible()
   await expect(page.getByText('Standard report')).toBeVisible()
   await expect(page.getByLabel('Image 1 missing')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'How this image was chosen' })).toBeVisible()
+  await expect(page.getByText('Tools agree')).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/3-result.png`, fullPage: true })
 
   await page.getByRole('button', { name: /^Image 9,/ }).click()

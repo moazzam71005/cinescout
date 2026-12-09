@@ -118,11 +118,49 @@ export interface components {
             timings_s: {
                 [key: string]: number;
             };
+            decision?: components["schemas"]["DecisionOut"] | null;
         };
         /** Body_create_api_analyses_post */
         Body_create_api_analyses_post: {
             /** Files */
             files: string[];
+        };
+        /**
+         * DecisionOut
+         * @description How the image was chosen (selector v0.2): tool votes, consistency status and arbitration.
+         */
+        DecisionOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "consensus" | "plateau" | "borderline" | "divergent" | "single" | "none";
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "deterministic" | "llm" | "llm_unavailable" | "llm_rejected" | "llm_error";
+            /** Votes */
+            votes: components["schemas"]["VoteOut"][];
+            /** Candidates */
+            candidates: number[];
+            /** Stage A Image */
+            stage_a_image: number | null;
+            /** Final Image */
+            final_image: number | null;
+            /** Llm Image */
+            llm_image: number | null;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Rationale */
+            rationale: string[];
+            /** Audit Notes */
+            audit_notes: string[];
+            /** Model */
+            model: string | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -325,6 +363,22 @@ export interface components {
             model: string;
             /** Report */
             report: string;
+        };
+        /** VoteOut */
+        VoteOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Image No */
+            image_no: number | null;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
     };
     responses: never;

@@ -77,7 +77,9 @@ def main():
     ap.add_argument("--seg-golden", help="research repo root; compare masks with its LVSA adapter (D18)")
     ap.add_argument("--profile", action="store_true", help="time per-image vs batched inference (D18)")
     ap.add_argument("--llm", action="store_true", help="try the LLM writer (needs LLM_API_KEY etc.); D20 gate = verifier pass rate")
-    ap.add_argument("--out", default=str(ROOT / "evals" / "results" / "selector_v0_1.json"))
+    ap.add_argument("--arbitrate", action="store_true",
+                    help="v0.2: call the LLM arbitrator on disagreements (needs LLM_API_KEY); off = Stage-A fallback")
+    ap.add_argument("--out", default=None, help="default: evals/results/<selector>.json")
     args = ap.parse_args()
 
     gt = load_gt(args.gt)
@@ -90,7 +92,7 @@ def main():
         code = f"P{k:02d}"
         mapping[code] = folder.name
         t0 = time.perf_counter()
-        res = analyse(files_of(folder), segmenter=seg, use_llm=args.llm)
+        res = analyse(files_of(folder), segmenter=seg, use_llm=args.llm, use_arbitration=args.arbitrate)
         dt = time.perf_counter() - t0
         s = res.selection
         pred = s.image_no
@@ -101,6 +103,13 @@ def main():
                       "issues": [i.code for i in res.issues],
                       "homogeneity": {r.image_no: r.homogeneity for r in res.images},
                       "banded_fraction": {r.image_no: r.banded_fraction for r in res.images}})
+        d = res.decision
+        if d is not None:
+            cases[-1].update({"status": d.status, "route": d.route, "stage_a": d.stage_a_image,
+                              "votes": {v.key: v.image_no for v in d.votes if v.enabled},
+                              "candidates": d.candidates, "llm_image": d.llm_image,
+                              "gt_in_candidates": gt[folder.name] in d.candidates if d.candidates else None,
+                              "audit_notes": d.audit_notes, "rationale": d.rationale})
         failed = verify_report([sec.model_dump() for sec in res.report.sections],
                                _facts(res), [r.image_no for r in res.images],
                                res.protocol.sign_confirmed)
@@ -121,6 +130,10 @@ def main():
                 golden.append({"case": code, "dice_myo_vs_research": dice(seg.consensus(series.images), ref)})
 
     scored = cases
+    if args.out is None:
+        args.out = str(ROOT / "evals" / "results" / f"selector_v{cfg['version'].rsplit('.', 1)[0].replace('.', '_')}"
+                       f"{'_arbitrated' if args.arbitrate else ''}.json")
+    arb = [c for c in cases if c.get("status") in ("divergent", "borderline")]
     out = {
         "selector": f"{cfg['method']}-v{cfg['version']}", "config_hash": cfg["hash"],
         "note": "Parameter-free selector with a-priori constants: these 25-case numbers are honest "
@@ -139,6 +152,23 @@ def main():
                          "rows": explain_rows},
         "cases": cases,
     }
+    if any("status" in c for c in cases):
+        llm = [c for c in arb if c["route"] == "llm"]
+        def err(c, k):
+            return abs((c[k] if c[k] is not None else 99) - c["gt"])
+        out["arbitration_v0_2"] = {
+            "status_counts": {s: sum(c["status"] == s for c in cases)
+                              for s in ("consensus", "plateau", "borderline", "divergent", "single", "none")},
+            "routed_to_arbitration": len(arb),
+            "gt_in_candidates": sum(bool(c["gt_in_candidates"]) for c in arb),
+            "stage_a_top1_on_routed": sum(c["stage_a"] == c["gt"] for c in arb),
+            "llm_accepted": len(llm),
+            "llm_rejected_or_error": sum(c["route"] in ("llm_rejected", "llm_error") for c in arb),
+            "improved": sum(err(c, "pred") < err(c, "stage_a") for c in llm),
+            "worse": sum(err(c, "pred") > err(c, "stage_a") for c in llm),
+            "same": sum(err(c, "pred") == err(c, "stage_a") for c in llm),
+            "stage_a_all": summarise([{**c, "sa": c["stage_a"] or 0} for c in cases], "sa"),
+        }
     if prof:
         out["profile_d18"] = {"rows": prof,
                               "mean_per_image_s": round(statistics.mean(r["per_image_s"] for r in prof), 2),
@@ -151,7 +181,7 @@ def main():
     local = Path(args.out).with_name("case_mapping.local.json")
     local.write_text(json.dumps(mapping, indent=1))
     print(json.dumps({k: out[k] for k in ("selector_all", "baseline_constant_image8", "gt_in_window",
-                                          "abstained", "latency_s")}, indent=1))
+                                          "abstained", "latency_s", "arbitration_v0_2") if k in out}, indent=1))
     if prof:
         print("profile", {k: v for k, v in out["profile_d18"].items() if k != "rows"})
     if golden:

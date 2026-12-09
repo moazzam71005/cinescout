@@ -1,0 +1,102 @@
+P01 gt= 7 pred=6 win=[4, 5, 6, 7, 8] abstain=False 11.5s
+P02 gt= 7 pred=1 win=[1] abstain=True 11.3s
+P03 gt= 6 pred=6 win=[4, 5, 6, 7, 8] abstain=False 13.1s
+P04 gt= 7 pred=6 win=[6, 7, 8] abstain=False 11.7s
+P05 gt= 4 pred=4 win=[4] abstain=False 13.4s
+P06 gt= 9 pred=9 win=[8, 9, 10] abstain=False 12.6s
+P07 gt= 9 pred=4 win=[4] abstain=False 9.8s
+P08 gt= 8 pred=9 win=[9] abstain=False 9.2s
+P09 gt= 9 pred=9 win=[9, 10] abstain=False 9.3s
+P10 gt= 8 pred=8 win=[8] abstain=False 9.1s
+P11 gt= 7 pred=7 win=[6, 7] abstain=False 8.8s
+P12 gt= 8 pred=7 win=[7] abstain=False 9.2s
+P13 gt=11 pred=11 win=[10, 11] abstain=False 9.1s
+P14 gt= 7 pred=5 win=[4, 5] abstain=False 9.4s
+P15 gt= 9 pred=9 win=[7, 8, 9, 10] abstain=False 9.1s
+P16 gt=10 pred=10 win=[8, 9, 10] abstain=False 9.8s
+P17 gt= 9 pred=8 win=[8] abstain=False 9.8s
+P18 gt= 8 pred=9 win=[9] abstain=False 9.7s
+P19 gt= 7 pred=7 win=[7, 8] abstain=False 9.1s
+P20 gt= 9 pred=8 win=[7, 8, 9] abstain=False 9.3s
+P21 gt= 8 pred=11 win=[10, 11, 12] abstain=True 9.1s
+P22 gt= 7 pred=7 win=[6, 7, 8] abstain=False 8.9s
+P23 gt= 9 pred=7 win=[7, 8] abstain=False 8.9s
+P24 gt= 8 pred=9 win=[9] abstain=False 10.3s
+P25 gt= 8 pred=8 win=[8] abstain=False 10.1s
+{
+ "selector_all": {
+  "n": 25,
+  "top1": 12,
+  "top1_rate": 0.48,
+  "top1_wilson95": [
+   0.3,
+   0.665
+  ],
+  "pm1": 20,
+  "pm1_rate": 0.8,
+  "pm1_wilson95": [
+   0.609,
+   0.911
+  ],
+  "mae_hz": 26,
+  "severe_misses_ge_3_steps": 3
+ },
+ "baseline_constant_image8": {
+  "n": 25,
+  "top1": 7,
+  "top1_rate": 0.28,
+  "top1_wilson95": [
+   0.143,
+   0.476
+  ],
+  "pm1": 21,
+  "pm1_rate": 0.84,
+  "pm1_wilson95": [
+   0.653,
+   0.936
+  ],
+  "mae_hz": 25,
+  "severe_misses_ge_3_steps": 2
+ },
+ "gt_in_window": 15,
+ "abstained": 2,
+ "latency_s": {
+  "median": 9.4,
+  "max": 13.4
+ },
+ "arbitration_v0_2": {
+  "status_counts": {
+   "consensus": 8,
+   "plateau": 10,
+   "borderline": 2,
+   "divergent": 5,
+   "single": 0,
+   "none": 0
+  },
+  "routed_to_arbitration": 7,
+  "gt_in_candidates": 5,
+  "stage_a_top1_on_routed": 2,
+  "llm_accepted": 0,
+  "llm_rejected_or_error": 0,
+  "improved": 0,
+  "worse": 0,
+  "same": 0,
+  "stage_a_all": {
+   "n": 25,
+   "top1": 12,
+   "top1_rate": 0.48,
+   "top1_wilson95": [
+    0.3,
+    0.665
+   ],
+   "pm1": 20,
+   "pm1_rate": 0.8,
+   "pm1_wilson95": [
+    0.609,
+    0.911
+   ],
+   "mae_hz": 26,
+   "severe_misses_ge_3_steps": 3
+  }
+ }
+}

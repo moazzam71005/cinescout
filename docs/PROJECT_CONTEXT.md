@@ -78,7 +78,7 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
   and "temporal instability" for a metric that varies across *frequency*, not time (MS). This is why CineScout
   verifies every sentence.
 
-## 6. What CineScout does (v0.1)
+## 6. What CineScout does (selector v0.2, agentic)
 
 1. **Ingest:** read the uploaded files (folder or .zip), skip non-DICOM junk, remove PHI in memory (DICOM PS3.15
    basic profile + private tags), require one MR series, order by InstanceNumber, and flag missing images or
@@ -92,6 +92,20 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    contiguous neighbours within 5 % of the best. **Abstain** if no myocardium is found, if two separate regions score
    within 2 %, if every image is poor (best < 0.50), or if the protocol differs in more than one way. All constants
    were fixed before evaluation.
+   This is **Stage A**. Selector v0.2 adds the research Exp 13/18 architecture on top
+   (`core/cinescout_core/arbitrate.py`, config `selector_v0_2.yaml`):
+   - **Tools vote:** homogeneity (Stage A pick) and the banding detector (least myocardium in a band, ties by
+     homogeneity). The Exp 17 ViT + BiLSTM ranker is a third voter slot, **disabled** in this deployment (Phase 2:
+     DINOv2-Large adds ~20–40 s per series on free CPU hosting).
+   - **Consistency check:** consensus / neighbouring images → keep Stage A, no LLM call. Disagreement, a borderline
+     banded pick (> 6 %), or Stage A's "two regions tie" abstain → **LLM arbitration**.
+   - **LLM arbitrator** (Groq, temperature 0): sees numbers only (votes + per-image homogeneity and banded fraction),
+     may choose any image with ≤ 8 % banding, and must give 1–3 sentences citing facts.
+   - **Audit:** the choice must be a candidate; every rationale sentence must pass the verifier (failing ones are
+     dropped, none left → reject). On any failure, error or missing key, Stage A stands.
+   - The result screen draws this path for every case ("How this image was chosen").
+   - Dry run without an LLM (25 cases): 18 agree, 7 would be arbitrated; results equal v0.1 (12/25, 20/25).
+   `SELECTOR_CONFIG=selector_v0_1.yaml` restores the frozen v0.1.
 5. **Explain:** build a FactSheet of numbered facts (F1, F2, …). The report has four parts (Recommendation, Why
    this image, Why not the neighbours, Caveats), and every sentence cites its facts. A **deterministic verifier**
    checks citations, numbers, image references, comparatives ("only", "lowest") and forbidden topics (diagnosis,

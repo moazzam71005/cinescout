@@ -267,6 +267,16 @@
       },
       "type": "object",
       "title": "Timings S"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DecisionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -302,6 +312,130 @@
      "files"
     ],
     "title": "Body_create_api_analyses_post"
+   },
+   "DecisionOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "consensus",
+       "plateau",
+       "borderline",
+       "divergent",
+       "single",
+       "none"
+      ],
+      "title": "Status"
+     },
+     "route": {
+      "type": "string",
+      "enum": [
+       "deterministic",
+       "llm",
+       "llm_unavailable",
+       "llm_rejected",
+       "llm_error"
+      ],
+      "title": "Route"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/VoteOut"
+      },
+      "type": "array",
+      "title": "Votes"
+     },
+     "candidates": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "stage_a_image": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage A Image"
+     },
+     "final_image": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Image"
+     },
+     "llm_image": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Llm Image"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Confidence"
+     },
+     "rationale": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Rationale"
+     },
+     "audit_notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Audit Notes"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "route",
+     "votes",
+     "candidates",
+     "stage_a_image",
+     "final_image",
+     "llm_image",
+     "confidence",
+     "rationale",
+     "audit_notes",
+     "model"
+    ],
+    "title": "DecisionOut",
+    "description": "How the image was chosen (selector v0.2): tool votes, consistency status and arbitration."
    },
    "ErrorBody": {
     "properties": {
@@ -912,6 +1046,46 @@
      "report"
     ],
     "title": "Versions"
+   },
+   "VoteOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "image_no": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image No"
+     },
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "image_no",
+     "enabled"
+    ],
+    "title": "VoteOut"
    }
   }
  }

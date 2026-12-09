@@ -9,7 +9,8 @@ import numpy as np
 from pydantic import BaseModel
 
 from . import __version__
-from .explain import build_facts, template_report, llm_enabled, llm_report, Fact
+from .explain import build_evidence, build_facts, template_report, llm_enabled, llm_report, Fact
+from .arbitrate import Decision, LLMFn, decide
 from .ingest import Issue as _Issue, IngestError, read_series
 from .measure import measure, offsets_for, myo_found
 from .render import render_image, render_overlay, render_null_map, series_window, body_mask
@@ -23,7 +24,7 @@ Stage = Literal["queued", "reading", "checking", "segmenting", "measuring", "sel
                 "explaining", "done", "failed"]
 STAGE_LABELS: dict[str, str] = {
     "queued": "Waiting in line", "reading": "Reading files", "checking": "Checking series",
-    "segmenting": "Finding the heart", "measuring": "Measuring banding", "selecting": "Choosing",
+    "segmenting": "Finding the heart", "measuring": "Measuring banding", "selecting": "Tools vote and arbitrate",
     "explaining": "Writing explanation", "done": "Done", "failed": "Stopped",
 }
 
@@ -54,6 +55,29 @@ class SelectionOut(BaseModel):
     abstain: bool
     abstain_reason: Optional[str]
     margin_to_next: Optional[float]
+
+
+class VoteOut(BaseModel):
+    key: str
+    label: str
+    image_no: Optional[int]
+    enabled: bool
+    note: str = ""
+
+
+class DecisionOut(BaseModel):
+    """How the image was chosen (selector v0.2): tool votes, consistency status and arbitration."""
+    status: Literal["consensus", "plateau", "borderline", "divergent", "single", "none"]
+    route: Literal["deterministic", "llm", "llm_unavailable", "llm_rejected", "llm_error"]
+    votes: list[VoteOut]
+    candidates: list[int]
+    stage_a_image: Optional[int]
+    final_image: Optional[int]
+    llm_image: Optional[int]
+    confidence: Literal["high", "medium", "low"]
+    rationale: list[str]
+    audit_notes: list[str]
+    model: Optional[str]
 
 
 class FactOut(BaseModel):
@@ -111,6 +135,7 @@ class AnalysisResult(BaseModel):
     report: Report
     versions: Versions
     timings_s: dict[str, float]
+    decision: Optional[DecisionOut] = None
 
 
 class AnalysisFailed(Exception):
@@ -125,7 +150,10 @@ def _issue(i: _Issue) -> Issue:
 
 # ----------------------------------------------------------------------------- pipeline
 def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = lambda s: None,
-            segmenter: Segmenter | None = None, use_llm: bool | None = None) -> AnalysisResult:
+            segmenter: Segmenter | None = None, use_llm: bool | None = None,
+            arbiter: LLMFn | None = None, use_arbitration: bool | None = None) -> AnalysisResult:
+    """use_llm: LLM report writer (default: LLM_REPORT_ENABLED). use_arbitration: LLM arbitrator
+    (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals)."""
     cfg = load_config()
     T: dict[str, float] = {}
     t = time.perf_counter()
@@ -171,14 +199,20 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     lap("measuring")
 
     progress("selecting")
+    missing = sorted(set(range(1, max(series.instance_numbers) + 1)) - set(series.instance_numbers))
     sel = select(rows, cfg, protocol_mismatches=len(mism))
+    dec = None
+    if "arbitration" in cfg:  # v0.2: tools vote -> consistency check -> gated LLM arbitration -> audit
+        sel, dec = decide(rows, sel, cfg,
+                          lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands),
+                          series.instance_numbers, sign_confirmed, llm=arbiter, use_llm=use_arbitration)
     lap("selecting")
 
     progress("explaining")
-    missing = sorted(set(range(1, max(series.instance_numbers) + 1)) - set(series.instance_numbers))
-    facts = build_facts(rows, sel, sign_confirmed, missing)
+    facts = build_facts(rows, sel, sign_confirmed, missing,
+                        dec.votes if dec else None, dec.candidates if dec else None, dec)
     report = _report(facts, sel, series.instance_numbers, sign_confirmed,
-                     llm_enabled() if use_llm is None else use_llm)
+                     llm_enabled() if use_llm is None else use_llm, dec)
     win = series_window(series.images)
     images = []
     for img, r in zip(series.images, rows):
@@ -202,10 +236,11 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
                           selector_hash=cfg["hash"], model=seg.checkpoint.name,
                           report="llm-v1" if report.source == "llm" else "template-v1"),
         timings_s=T,
+        decision=DecisionOut(**dec.as_dict()) if dec else None,
     )
 
 
-def _report(facts: list[Fact], sel, image_numbers, sign_confirmed, use_llm: bool) -> Report:
+def _report(facts: list[Fact], sel, image_numbers, sign_confirmed, use_llm: bool, dec=None) -> Report:
     err = None
     if use_llm:
         try:
@@ -218,7 +253,7 @@ def _report(facts: list[Fact], sel, image_numbers, sign_confirmed, use_llm: bool
             log.info("LLM report rejected: %s", [f.reason for f in failed])
         except Exception as e:  # timeout, HTTP, JSON, schema -> template
             err = type(e).__name__
-    sections = template_report(facts, sel)
+    sections = template_report(facts, sel, dec)
     failed = verify_report(sections, facts, image_numbers, sign_confirmed)
     if failed:  # never show an unverified sentence, even from the template
         log.error("Template failed verification: %s", [f.as_dict() for f in failed])
