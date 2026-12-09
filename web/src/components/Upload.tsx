@@ -104,12 +104,17 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
         <div className="card side-card">
           <h2 className="headline">Protocol</h2>
           <dl className="mini-kv callout">
-            <dt>Image 1</dt><dd className="mono">−150 Hz</dd>
+            <dt>Image 1 on the scanner</dt>
+            <dd className="mono">{health?.protocol?.sign_convention === 'inverted' ? '+150' : '−150'} Hz</dd>
             <dt>Step</dt><dd className="mono">25 Hz</dd>
             <dt>Sign convention</dt>
-            <dd><span className="pill warn"><LockSimple size={12} aria-hidden="true" /> unconfirmed</span></dd>
+            <dd>{health?.protocol?.sign_confirmed
+              ? <span className="pill ok">{health.protocol?.sign_convention}</span>
+              : <span className="pill warn"><LockSimple size={12} aria-hidden="true" /> unconfirmed</span>}</dd>
           </dl>
-          <p className="caption">Set on the server until the scanner's sign convention is confirmed. Use image numbers.</p>
+          <p className="caption">{health?.protocol?.sign_confirmed
+            ? 'From the expert ground-truth sheet. Results show the image number and the value to enter on the scanner.'
+            : "Set on the server until the scanner's sign convention is confirmed. Use image numbers."}</p>
         </div>
         <div className="card side-card">
           <h2 className="headline">Engine</h2>

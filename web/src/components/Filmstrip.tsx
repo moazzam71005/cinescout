@@ -19,7 +19,8 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
   const byNo = new Map(rows.map((r) => [r.image_no, r]))
   const slots = Array.from({ length: maxNo }, (_, i) => i + 1)
   const maxBand = Math.max(0.01, ...rows.map((r) => r.banded_fraction ?? 0))
-  const hzOf = (n: number) => result.protocol.min_hz + (n - 1) * result.protocol.step_hz
+  const sign = result.protocol.sign_convention === 'inverted' ? -1 : 1
+  const hzOf = (n: number) => sign * (result.protocol.min_hz + (n - 1) * result.protocol.step_hz)
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button.thumb'))

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from cinescout_core import __version__
 from cinescout_core.explain import llm_enabled
-from cinescout_core.pipeline import STAGE_LABELS, AnalysisResult, Issue, analyse
+from cinescout_core.pipeline import STAGE_LABELS, AnalysisResult, Issue, Protocol, analyse
 from cinescout_core.select import load_config
 
 from .feedback import FeedbackStore
@@ -64,6 +64,7 @@ class Health(BaseModel):
     llm_report_enabled: bool
     access_code_required: bool
     jobs_in_progress: int
+    protocol: Protocol
 
 
 class ErrorBody(BaseModel):
@@ -119,7 +120,10 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
     def health():
         return Health(ok=True, version=__version__, selector=f"{cfg['method']}-v{cfg['version']}",
                       model_loaded=state["model_loaded"], llm_report_enabled=llm_enabled(),
-                      access_code_required=bool(code), jobs_in_progress=store.busy())
+                      access_code_required=bool(code), jobs_in_progress=store.busy(),
+                      protocol=Protocol(min_hz=cfg["protocol"]["min_hz"], step_hz=cfg["protocol"]["step_hz"],
+                                        sign_convention=cfg["protocol"]["sign_convention"],
+                                        sign_confirmed=cfg["protocol"]["sign_convention"] != "UNCONFIRMED"))
 
     @app.get("/api/session", status_code=204, responses={401: {"model": ErrorBody}})
     def session():

@@ -11,7 +11,8 @@ async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean
   await page.route('**/api/session', (r) => r.request().headers()['x-access-code'] === 'demo'
     ? r.fulfill({ status: 204, body: '' }) : r.fulfill({ status: 401, json: { detail: "That access code didn't work." } }))
   await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, version: '0.1.0', selector: 'x', model_loaded: true,
-    llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0 } }))
+    llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0,
+    protocol: { min_hz: -150, step_hz: 25, sign_convention: 'UNCONFIRMED', sign_confirmed: false } } }))
   await page.route('**/api/analyses', (r) =>
     opts.failCode ? r.fulfill({ status: 401, json: { detail: "That access code didn't work." } })
       : r.fulfill({ status: 202, json: { id: 'fixture' } }))

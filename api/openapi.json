@@ -457,6 +457,9 @@
      "jobs_in_progress": {
       "type": "integer",
       "title": "Jobs In Progress"
+     },
+     "protocol": {
+      "$ref": "#/components/schemas/Protocol"
      }
     },
     "type": "object",
@@ -467,7 +470,8 @@
      "model_loaded",
      "llm_report_enabled",
      "access_code_required",
-     "jobs_in_progress"
+     "jobs_in_progress",
+     "protocol"
     ],
     "title": "Health"
    },

@@ -59,9 +59,9 @@ in once, cleaned up and tested.
   (= DICOM InstanceNumber). The GT is concentrated: 21/25 patients chose image 7, 8 or 9.
 - **Two data traps found in the audit (both handled in this repo):**
   - **C1 — sign convention.** The spreadsheet's "Manual frequency (Hz)" is exactly −1 × the Hz derived from the
-    image number, for every row. Nobody has yet confirmed which sign the scanner expects. Until the doctor confirms,
-    CineScout leads with the **image number** and marks Hz as "sign unconfirmed". Its verifier rejects any sentence
-    telling the user to type a Hz value. After confirmation it's a one-line config change (`scanner` or `inverted`).
+    image number, for every row, and that column is the value entered on the scanner. So the config is set to
+    `inverted` (image 1 = +150 Hz on the scanner). The app shows the image number and the scanner value, and the
+    report says which value to set. (Were it set back to `UNCONFIRMED`, the verifier would again block Hz instructions.)
   - **C2 — Patient-BVE missing image.** `img0001` is absent. The research loaders used file position, so every BVE
     image was mislabelled by one. CineScout orders strictly by `InstanceNumber` and shows the gap.
 
@@ -149,7 +149,7 @@ Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledge
 
 ## 9. Open questions and next steps
 
-- **C1 sign** (doctor): is image 8 entered as +25 Hz or −25 Hz on the scanner?
+- **C1 sign**: resolved from the expert sheet (`inverted`). Worth a one-line confirmation with the doctor at the next meeting.
 - **Unseen test series** (doctor): 1–3 new anonymised patients for an honest held-out check and the demo.
 - **Expert explanation ground truth** (doctor): the template in the research repo's `ground_truth_templates/` asks
   for per-image acceptability, reasons and confidence. It is needed to evaluate explanations against an expert.

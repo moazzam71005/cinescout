@@ -61,7 +61,8 @@ def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
     by = {r.image_no: r for r in rows}
     p = by[sel.image_no]
     add("pick", "recommended image", sel.image_no, "", [sel.image_no])
-    add("offset", "offset of recommended image (image-number convention)", p.offset_hz, "Hz", [sel.image_no])
+    add("offset", "scanner offset of recommended image" if sign_confirmed else "offset of recommended image (image-number convention)",
+        p.offset_hz, "Hz", [sel.image_no])
     add("window", "acceptable images", sel.window, "", sel.window)
     add("homogeneity", f"homogeneity of image {p.image_no}", round(p.homogeneity, 3), "", [p.image_no])
     add("banded_fraction", f"banded fraction of image {p.image_no}", round(p.banded_fraction, 3), "", [p.image_no])
@@ -116,6 +117,10 @@ def template_report(facts: list[Fact], sel: Selection) -> list[dict]:
         rec.append(f"Review the series manually; image {n} scored best but the result is uncertain [{pick.id},{ab.id}].")
     else:
         rec.append(f"Use image {n} [{pick.id}].")
+        off = _f(facts, "offset")
+        if sign.value and off is not None:
+            hz = "0" if off.value == 0 else f"{off.value:+g}"
+            rec.append(f"On the scanner, set the frequency offset to {hz} Hz [{off.id},{sign.id}].")
         lo, hi = win.value[0], win.value[-1]
         rec.append(f"Images {lo} to {hi} are also acceptable [{win.id}]." if lo != hi
                    else f"No neighbouring image is within the acceptable range [{win.id}].")

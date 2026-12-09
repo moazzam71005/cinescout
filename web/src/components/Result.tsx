@@ -71,6 +71,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
               <span className="eyebrow">Recommended</span>
               <h1 className="display num" id="h-res">Image {sel.image_no}</h1>
               <div className="hz">
+                {result.protocol.sign_confirmed && <span className="caption">Enter on scanner</span>}
                 <span className="v num">{fmtHz(sel.offset_hz)}</span>
                 {!result.protocol.sign_confirmed && (
                   <span className="tip">

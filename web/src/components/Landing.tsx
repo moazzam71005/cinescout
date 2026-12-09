@@ -1,4 +1,4 @@
-import { LockSimple } from '@phosphor-icons/react'
+import { CheckCircle, LockSimple } from '@phosphor-icons/react'
 import type { Health } from '../api/client'
 import { Wordmark } from './Wordmark'
 import { FeaturedFrame, ScoutVisual } from './ScoutVisual'
@@ -17,7 +17,7 @@ const LIMITS = [
   'Research prototype. Not for clinical decisions; the reader makes the final choice.',
   'Developed on 25 patients from one centre. Performance on other scanners is unknown.',
   'Declines to recommend when two distant offsets tie, the heart is not found, or the protocol differs.',
-  'Uses image numbers. Hz values are shown hedged until the scanner sign convention is confirmed.',
+  'Scanner offsets follow the expert sheet: image 1 = +150 Hz, image 13 = −150 Hz. Image numbers are always shown too.',
   'Uploaded files are deleted when the analysis ends; results expire after 30 minutes.',
 ]
 
@@ -46,7 +46,9 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
             </div>
             <div><dt>Selector</dt><dd className="mono">{health?.selector ?? '—'}</dd></div>
             <div><dt>Protocol</dt><dd className="mono">13 × 25 Hz, −150…+150</dd></div>
-            <div><dt>Sign convention</dt><dd><LockSimple size={13} aria-hidden="true" /> Unconfirmed</dd></div>
+            <div><dt>Sign convention</dt><dd>{health?.protocol?.sign_confirmed
+              ? <><CheckCircle size={13} aria-hidden="true" /> Image 1 = <span className="mono">{health.protocol?.sign_convention === 'inverted' ? '+150' : '−150'} Hz</span> on the scanner</>
+              : <><LockSimple size={13} aria-hidden="true" /> Unconfirmed</>}</dd></div>
           </dl>
         </div>
 

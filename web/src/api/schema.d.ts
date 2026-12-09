@@ -183,6 +183,7 @@ export interface components {
             access_code_required: boolean;
             /** Jobs In Progress */
             jobs_in_progress: number;
+            protocol: components["schemas"]["Protocol"];
         };
         /** ImageRow */
         ImageRow: {

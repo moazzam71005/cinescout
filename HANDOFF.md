@@ -21,10 +21,9 @@ a person, an account, or a decision; nothing here blocks running the app locally
       The CI `docker` job and the Space build are the first real builds; check their logs.
 
 ## 2. People (you, with doctor / supervisor)
-- [ ] **C1 sign convention (week-1 must-do, D15).** Ask the doctor: on the scanner, is image 8 entered as +25 Hz or −25 Hz?
-      Then set `protocol.sign_convention` in `core/cinescout_core/config/selector_v0_1.yaml` to `scanner`
-      (image-number Hz is what you type) or `inverted` (type −1 × that; the GT sheet's "Manual frequency" column
-      suggests this). Both are implemented and tested. Until then the app shows image numbers first and the "sign unconfirmed" badge.
+- [x] **C1 sign convention — resolved from the expert GT sheet** (`E:\Dr.UsmanCardioDataset\1stcohortSAX (1).xlsx`):
+      in every row, "Manual frequency" = −1 × image-number Hz (image 7 = 0 Hz, image 4 = +75 Hz, image 9 = −50 Hz).
+      `protocol.sign_convention` is now `inverted`; the app shows the value to enter on the scanner and the report says it.
 - [ ] **Ethics / supervisor sign-off for the host (D14)** before any real patient series is uploaded to a hosted copy.
 - [ ] **Unseen test series**: ask the doctor for 1–3 anonymised series not in the 25 (for the defense demo, and an honest held-out check).
 - [ ] **Expert GT sheet** (`ground_truth_templates/`) still with the doctor — needed for explanation evaluation and the TODO "other scanner adjustments".

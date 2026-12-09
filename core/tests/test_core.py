@@ -175,7 +175,7 @@ def test_analyse_end_to_end_template():
     assert stages == ["reading", "checking", "segmenting", "measuring", "selecting", "explaining"]
     assert res.selection.image_no == 8 and res.report.source == "template" and res.report.verifier_passed
     assert len(res.images) == 13 and res.images[0].image_png.startswith("data:image/png;base64,")
-    assert res.protocol.sign_confirmed is False
+    assert res.protocol.sign_confirmed is True and res.selection.offset_hz == -25.0  # shipped config: inverted (GT sheet)
 
 
 def test_analyse_block_raises():
@@ -227,3 +227,11 @@ def test_inverted_sign_convention_flips_displayed_hz(monkeypatch):
     res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=False)
     assert res.selection.image_no == 8 and res.selection.offset_hz == -25.0
     assert res.protocol.sign_confirmed
+    rec = res.report.sections[0]["sentences"] if isinstance(res.report.sections[0], dict) else res.report.sections[0].sentences
+    assert any("set the frequency offset to -25 Hz" in s for s in rec)
+    assert res.report.verifier_passed and not res.report.failed_claims
+
+
+def test_shipped_config_uses_gt_sheet_sign():
+    from cinescout_core.select import load_config
+    assert load_config()["protocol"]["sign_convention"] == "inverted"

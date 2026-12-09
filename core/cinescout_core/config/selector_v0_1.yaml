@@ -7,8 +7,9 @@ method: argmax_homogeneity          # audit table: best untuned method (44 % Top
 protocol:                            # scan-protocol convention (A3)
   min_hz: -150
   step_hz: 25
-  sign_convention: UNCONFIRMED       # server config only (D15). After C1: "scanner" (enter image Hz as shown)
-                                     # or "inverted" (enter -1 x image Hz; the GT sheet suggests this).
+  sign_convention: inverted          # C1 resolved from the expert GT sheet (1stcohortSAX.xlsx): for all 26 rows the
+                                     # "Manual frequency" entered on the scanner = -1 x image-number Hz (image 7 = 0,
+                                     # image 4 = +75, image 9 = -50). Options: UNCONFIRMED | scanner | inverted.
 
 window:
   # Acceptable window = contiguous images around the pick whose homogeneity is
