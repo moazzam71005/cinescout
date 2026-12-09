@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cinescout-core"
+version = "0.1.0"
+description = "CineScout core pipeline: bSSFP frequency-offset selection with verified explanations"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy", "scipy", "pydicom>=3", "pillow", "pyyaml", "pydantic>=2", "httpx", "torch",
+  "pylibjpeg", "pylibjpeg-libjpeg", "pylibjpeg-openjpeg",
+]
+
+[tool.setuptools.packages.find]
+include = ["cinescout_core*"]
+
+[tool.setuptools.package-data]
+cinescout_core = ["config/*.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]

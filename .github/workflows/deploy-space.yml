@@ -1,0 +1,23 @@
+name: deploy-space
+# Manual deploy to the Hugging Face Space (cut-list item: kept manual on purpose).
+# Needs repo secret HF_TOKEN (write) and repo variable HF_SPACE (e.g. org/cinescout).
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install huggingface_hub
+      - name: upload repo to the Space (Space builds the Dockerfile)
+        env: { HF_TOKEN: "${{ secrets.HF_TOKEN }}" }
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+              folder_path=".", repo_id=os.environ["HF_SPACE"], repo_type="space",
+              ignore_patterns=[".git/*", ".venv/*", "**/node_modules/*", "web/dist/*", "core/weights/*", "evals/results/*.local.json"])
+          PY
+        shell: bash
+    env:
+      HF_SPACE: ${{ vars.HF_SPACE }}

@@ -1,0 +1,1 @@
+"""CineScout HTTP API."""

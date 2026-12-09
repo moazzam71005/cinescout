@@ -1,0 +1,113 @@
+---
+title: CineScout
+emoji: 🫀
+colorFrom: gray
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
+# CineScout
+
+Upload a bSSFP **frequency-scout** series (SAX, 3 T, 13 offsets) and CineScout recommends the image with the
+least banding over the heart, shows the acceptable window, and explains why — every sentence of the explanation
+is checked against the measurements before it is shown.
+
+**Research prototype. Not for clinical decisions.** Final-year project (NUST SEECS). Research code and experiments
+live in a separate repository; this repo is the product only.
+
+## How it works
+
+```
+browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker (one at a time, CPU)
+   ▲                                                 read + de-identify (DICOM PS3.15 basic profile)
+   │ poll GET /api/analyses/{id} every 1 s           validate (series, order by InstanceNumber, protocol)
+   │ {stage, issues, result}                         LVSA U-Net consensus mask (13 images, majority vote)
+   └──────────────────────────────────────────────── measure: homogeneity, banded fraction, band-null map
+                                                     select (frozen v0.1) → pick, window, abstain
+                                                     FactSheet → template report (+ optional LLM) → verifier
+                                                     render PNGs → done (kept ≤30 min, ≤50 results)
+```
+
+| Path | What |
+|---|---|
+| `core/cinescout_core/` | the pipeline package — `analyse(files)` in `pipeline.py` is the only public entry |
+| `core/cinescout_core/config/selector_v0_1.yaml` | frozen selector constants, protocol and sign convention |
+| `api/cinescout_api/` | FastAPI: async jobs, feedback, health, access code, serves the web app |
+| `web/` | React + Vite + TypeScript UI (types generated from `api/openapi.json`) |
+| `evals/run_eval.py` | local 25-patient evaluation (never in CI); results in `evals/results/` |
+| `HANDOFF.md` | what still needs a person (accounts, doctor questions, deploy) |
+
+### Selector v0.1 (frozen, parameter-free)
+
+Pick = the image with the highest myocardial homogeneity (1 − coefficient of variation inside the consensus
+myocardium). Window = contiguous neighbours within 5 % of the best. Abstain if no myocardium, if two separate
+regions score within 2 %, if every image is poor, or if the protocol differs in more than one way. All constants
+were fixed before evaluation and are not tuned on the development set.
+
+**Development-set result (25 patients, local run, `evals/results/selector_v0_1.json`):**
+
+| | Top-1 | within ±1 image | MAE |
+|---|---|---|---|
+| CineScout v0.1 | 12/25 = 48 % (95 % CI 30–67 %) | 20/25 = 80 % (61–91 %) | 26 Hz |
+| Constant "image 8" baseline | 7/25 = 28 % (14–48 %) | 21/25 = 84 % (65–94 %) | 25 Hz |
+
+Abstained on 2/25 cases (both would have been misses); the acceptable window contains the expert's image in 15/25.
+Within ±1 does **not** beat the constant guess; Top-1 is better but the confidence intervals overlap. Answering only
+the cases with the largest score margin does not raise accuracy (accuracy-vs-coverage curve in the results file), so
+the margin is not yet a useful confidence signal. These are development cases, not an unseen test set.
+
+Other local measurements (12-thread laptop CPU): median analysis 7–11 s end to end; batched U-Net inference was
+*slower* than per-image (12.5 s vs 10.6 s), so per-image inference is kept (D18); consensus masks match the
+research implementation exactly (myocardium Dice 1.0 on all 25).
+
+### Safety properties
+- Images are ordered by `InstanceNumber`, never filename (a missing image leaves a gap instead of shifting all labels).
+- PHI is removed in memory before any stage reads the data; uploads live in a per-job temp dir deleted after the job.
+- The scanner sign convention is **unconfirmed** until the doctor answers; the UI leads with the image number and the
+  verifier rejects any sentence telling the user to enter a Hz value.
+- The report shown is the deterministic template unless the LLM is explicitly enabled *and* its text passes the verifier.
+
+## Run locally
+
+Requirements: Python 3.11+, Node 20+, the U-Net weights file `Unet_LVSA_best.pkl` (not in git).
+
+```bash
+python -m venv .venv && .venv/Scripts/activate        # Windows; use bin/activate elsewhere
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e core -e api pytest
+cp /path/to/Unet_LVSA_best.pkl core/weights/          # or set CINESCOUT_WEIGHTS=/path/to/file
+
+cd web && npm install && npm run build && cd ..
+DEMO_ACCESS_CODE=demo uvicorn cinescout_api.app:app --app-dir api --port 8000
+# open http://127.0.0.1:8000  (or: cd web && npm run dev → http://localhost:5173, proxies /api)
+```
+
+## Test
+
+```bash
+cd core && pytest -q        # synthetic phantom DICOM; no patient data
+cd api && pytest -q
+cd web && npm test && npm run e2e     # unit tests + Playwright flows against a recorded synthetic fixture
+python evals/run_eval.py --data <1st_cohort_SAX dir> --gt <GT xlsx> [--seg-golden <research repo>] [--profile] [--llm]
+```
+
+After changing API models: `python api/export_openapi.py && cd web && npm run gen:api`.
+
+## Configuration (environment)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DEMO_ACCESS_CODE` | unset = open | shared code required on every `/api/*` call except health |
+| `CINESCOUT_WEIGHTS` | `core/weights/Unet_LVSA_best.pkl` | U-Net checkpoint |
+| `WEIGHTS_REPO` (build arg / Space variable) | — | private HF model repo the Docker build downloads the weights from |
+| `HF_TOKEN` | — | HF token (weights download, feedback upload) |
+| `FEEDBACK_REPO` | — | private HF **dataset** repo for feedback records; local JSONL buffer otherwise |
+| `LLM_REPORT_ENABLED` | `false` | try the LLM writer (falls back to the template on any failure) |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Groq defaults | OpenAI-compatible endpoint |
+| `QUEUE_MAX_WAITING`, `MAX_RESULTS`, `RESULT_TTL_S` | 3, 50, 1800 | job queue bounds |
+| `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | 60, 40 | upload limits |
+
+## Owners
+core: _tbd_ · API/ops: _tbd_ · web: _tbd_

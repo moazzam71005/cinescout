@@ -1,0 +1,892 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "CineScout API",
+  "description": "bSSFP frequency-scout offset selection with verified explanations. Research prototype; not for clinical decisions.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analyses": {
+   "post": {
+    "summary": "Create",
+    "operationId": "create_api_analyses_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_create_api_analyses_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobCreated"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Content Too Large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analyses/{job_id}": {
+   "get": {
+    "summary": "Status",
+    "operationId": "status_api_analyses__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobStatus"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/feedback": {
+   "post": {
+    "summary": "Post Feedback",
+    "operationId": "post_feedback_api_feedback_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AnalysisResult": {
+    "properties": {
+     "series_label": {
+      "type": "string",
+      "title": "Series Label"
+     },
+     "n_images": {
+      "type": "integer",
+      "title": "N Images"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/Issue"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "protocol": {
+      "$ref": "#/components/schemas/Protocol"
+     },
+     "selection": {
+      "$ref": "#/components/schemas/SelectionOut"
+     },
+     "images": {
+      "items": {
+       "$ref": "#/components/schemas/ImageRow"
+      },
+      "type": "array",
+      "title": "Images"
+     },
+     "null_map_png": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Null Map Png"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/FactOut"
+      },
+      "type": "array",
+      "title": "Facts"
+     },
+     "report": {
+      "$ref": "#/components/schemas/Report"
+     },
+     "versions": {
+      "$ref": "#/components/schemas/Versions"
+     },
+     "timings_s": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Timings S"
+     }
+    },
+    "type": "object",
+    "required": [
+     "series_label",
+     "n_images",
+     "issues",
+     "protocol",
+     "selection",
+     "images",
+     "null_map_png",
+     "facts",
+     "report",
+     "versions",
+     "timings_s"
+    ],
+    "title": "AnalysisResult"
+   },
+   "Body_create_api_analyses_post": {
+    "properties": {
+     "files": {
+      "items": {
+       "type": "string",
+       "format": "binary",
+       "contentMediaType": "application/octet-stream"
+      },
+      "type": "array",
+      "title": "Files"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files"
+    ],
+    "title": "Body_create_api_analyses_post"
+   },
+   "ErrorBody": {
+    "properties": {
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "detail"
+    ],
+    "title": "ErrorBody"
+   },
+   "FactOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "images": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Images"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "label",
+     "value",
+     "unit",
+     "images"
+    ],
+    "title": "FactOut"
+   },
+   "FailedClaimOut": {
+    "properties": {
+     "sentence": {
+      "type": "string",
+      "title": "Sentence"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sentence",
+     "reason"
+    ],
+    "title": "FailedClaimOut"
+   },
+   "FeedbackIn": {
+    "properties": {
+     "analysis_id": {
+      "type": "string",
+      "title": "Analysis Id"
+     },
+     "agree": {
+      "type": "boolean",
+      "title": "Agree"
+     },
+     "chosen_image_no": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chosen Image No"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "analysis_id",
+     "agree"
+    ],
+    "title": "FeedbackIn"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Health": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "selector": {
+      "type": "string",
+      "title": "Selector"
+     },
+     "model_loaded": {
+      "type": "boolean",
+      "title": "Model Loaded"
+     },
+     "llm_report_enabled": {
+      "type": "boolean",
+      "title": "Llm Report Enabled"
+     },
+     "access_code_required": {
+      "type": "boolean",
+      "title": "Access Code Required"
+     },
+     "jobs_in_progress": {
+      "type": "integer",
+      "title": "Jobs In Progress"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "version",
+     "selector",
+     "model_loaded",
+     "llm_report_enabled",
+     "access_code_required",
+     "jobs_in_progress"
+    ],
+    "title": "Health"
+   },
+   "ImageRow": {
+    "properties": {
+     "image_no": {
+      "type": "integer",
+      "title": "Image No"
+     },
+     "offset_hz": {
+      "type": "number",
+      "title": "Offset Hz"
+     },
+     "homogeneity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Homogeneity"
+     },
+     "banded_fraction": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Banded Fraction"
+     },
+     "trough_depth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trough Depth"
+     },
+     "null_distance_hz": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Null Distance Hz"
+     },
+     "image_png": {
+      "type": "string",
+      "title": "Image Png"
+     },
+     "overlay_png": {
+      "type": "string",
+      "title": "Overlay Png"
+     }
+    },
+    "type": "object",
+    "required": [
+     "image_no",
+     "offset_hz",
+     "homogeneity",
+     "banded_fraction",
+     "trough_depth",
+     "null_distance_hz",
+     "image_png",
+     "overlay_png"
+    ],
+    "title": "ImageRow"
+   },
+   "Issue": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "block",
+       "warn"
+      ],
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "fix": {
+      "type": "string",
+      "title": "Fix",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "severity",
+     "message"
+    ],
+    "title": "Issue"
+   },
+   "JobCreated": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "JobCreated"
+   },
+   "JobStatus": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "stage_label": {
+      "type": "string",
+      "title": "Stage Label"
+     },
+     "stages": {
+      "items": {
+       "$ref": "#/components/schemas/StageInfo"
+      },
+      "type": "array",
+      "title": "Stages"
+     },
+     "queue_position": {
+      "type": "integer",
+      "title": "Queue Position"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/Issue"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnalysisResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "stage",
+     "stage_label",
+     "stages",
+     "queue_position",
+     "issues"
+    ],
+    "title": "JobStatus"
+   },
+   "Protocol": {
+    "properties": {
+     "min_hz": {
+      "type": "number",
+      "title": "Min Hz"
+     },
+     "step_hz": {
+      "type": "number",
+      "title": "Step Hz"
+     },
+     "sign_convention": {
+      "type": "string",
+      "title": "Sign Convention"
+     },
+     "sign_confirmed": {
+      "type": "boolean",
+      "title": "Sign Confirmed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "min_hz",
+     "step_hz",
+     "sign_convention",
+     "sign_confirmed"
+    ],
+    "title": "Protocol"
+   },
+   "Report": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "llm",
+       "template"
+      ],
+      "title": "Source"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/ReportSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "verifier_passed": {
+      "type": "boolean",
+      "title": "Verifier Passed"
+     },
+     "failed_claims": {
+      "items": {
+       "$ref": "#/components/schemas/FailedClaimOut"
+      },
+      "type": "array",
+      "title": "Failed Claims"
+     },
+     "llm_attempted": {
+      "type": "boolean",
+      "title": "Llm Attempted"
+     },
+     "llm_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Llm Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "sections",
+     "verifier_passed",
+     "failed_claims",
+     "llm_attempted"
+    ],
+    "title": "Report"
+   },
+   "ReportSection": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "sentences": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sentences"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "sentences"
+    ],
+    "title": "ReportSection"
+   },
+   "SelectionOut": {
+    "properties": {
+     "image_no": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image No"
+     },
+     "offset_hz": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset Hz"
+     },
+     "window": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Window"
+     },
+     "abstain": {
+      "type": "boolean",
+      "title": "Abstain"
+     },
+     "abstain_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Abstain Reason"
+     },
+     "margin_to_next": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Margin To Next"
+     }
+    },
+    "type": "object",
+    "required": [
+     "image_no",
+     "offset_hz",
+     "window",
+     "abstain",
+     "abstain_reason",
+     "margin_to_next"
+    ],
+    "title": "SelectionOut"
+   },
+   "StageInfo": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "StageInfo"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Versions": {
+    "properties": {
+     "app": {
+      "type": "string",
+      "title": "App"
+     },
+     "selector": {
+      "type": "string",
+      "title": "Selector"
+     },
+     "selector_hash": {
+      "type": "string",
+      "title": "Selector Hash"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "report": {
+      "type": "string",
+      "title": "Report"
+     }
+    },
+    "type": "object",
+    "required": [
+     "app",
+     "selector",
+     "selector_hash",
+     "model",
+     "report"
+    ],
+    "title": "Versions"
+   }
+  }
+ }
+}

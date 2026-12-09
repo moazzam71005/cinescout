@@ -1,0 +1,182 @@
+"""FactSheet, deterministic template report, and the optional LLM writer (D20).
+
+The report is a list of sections; each section is a list of sentences; every
+sentence cites the facts it relies on as [F1] or [F3,F5]. The verifier
+(verify.py) checks every sentence against the FactSheet before anything is shown.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass, asdict, field
+
+import httpx
+
+from .measure import ImageMetrics
+from .select import Selection
+
+GLOSSARY = {
+    "homogeneity": "how even the signal is over the heart muscle (1 = perfectly even). Higher is better.",
+    "banded_fraction": "share of heart-muscle pixels darker than 60% of the average, i.e. inside a dark band. Lower is better.",
+    "null_distance_hz": "how far, in Hz, this offset is from the offsets at which heart pixels go dark. Higher is better.",
+    "window": "neighbouring images whose homogeneity is within 5% of the best; all are acceptable.",
+}
+
+SECTIONS = ("Recommendation", "Why this image", "Why not the neighbours", "Caveats")
+
+
+@dataclass
+class Fact:
+    id: str
+    kind: str
+    label: str
+    value: object
+    unit: str = ""
+    images: list[int] = field(default_factory=list)
+
+    def as_dict(self):
+        return asdict(self)
+
+
+def pct(x: float) -> str:
+    return f"{x * 100:.1f}%"
+
+
+def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
+                missing: list[int]) -> list[Fact]:
+    F: list[Fact] = []
+
+    def add(kind, label, value, unit="", images=()):
+        F.append(Fact(f"F{len(F) + 1}", kind, label, value, unit, list(images)))
+
+    valid = [r for r in rows if r.homogeneity is not None]
+    add("count", "images analysed", len(rows), "", [r.image_no for r in rows])
+    if missing:
+        add("missing", "missing images", missing, "", missing)
+    add("sign", "scanner sign convention confirmed", sign_confirmed)
+    if not valid:
+        add("abstain", "reason", sel.abstain_reason or "", "")
+        return F
+    by = {r.image_no: r for r in rows}
+    p = by[sel.image_no]
+    add("pick", "recommended image", sel.image_no, "", [sel.image_no])
+    add("offset", "offset of recommended image (image-number convention)", p.offset_hz, "Hz", [sel.image_no])
+    add("window", "acceptable images", sel.window, "", sel.window)
+    add("homogeneity", f"homogeneity of image {p.image_no}", round(p.homogeneity, 3), "", [p.image_no])
+    add("banded_fraction", f"banded fraction of image {p.image_no}", round(p.banded_fraction, 3), "", [p.image_no])
+    if p.null_distance_hz is not None:
+        add("null_distance", f"null distance of image {p.image_no}", round(p.null_distance_hz, 1), "Hz", [p.image_no])
+    rank = sorted(valid, key=lambda r: -r.homogeneity)
+    add("rank_homogeneity", "images ranked by homogeneity (best first, top 3)",
+        [r.image_no for r in rank[:3]], "", [r.image_no for r in rank[:3]])
+    worst = sorted(valid, key=lambda r: -r.banded_fraction)[:2]
+    add("worst_banding", "images with the most banding (top 2)", [r.image_no for r in worst], "",
+        [r.image_no for r in worst])
+    for r in worst:
+        add("banded_fraction", f"banded fraction of image {r.image_no}", round(r.banded_fraction, 3), "", [r.image_no])
+    order = [r.image_no for r in rows]
+    i = order.index(sel.image_no)
+    for j in (i - 1, i + 1):
+        if 0 <= j < len(order) and by[order[j]].homogeneity is not None:
+            r = by[order[j]]
+            add("neighbour", f"image {r.image_no}: homogeneity and banded fraction",
+                [round(r.homogeneity, 3), round(r.banded_fraction, 3)], "", [r.image_no])
+    if sel.abstain:
+        add("abstain", "reason", sel.abstain_reason or "", "")
+    return F
+
+
+def _f(facts, kind, pred=lambda f: True):
+    return next((f for f in facts if f.kind == kind and pred(f)), None)
+
+
+def template_report(facts: list[Fact], sel: Selection) -> list[dict]:
+    """Deterministic report. Always valid by construction (and still verified)."""
+    sign = _f(facts, "sign")
+    ab = _f(facts, "abstain")
+    pick = _f(facts, "pick")
+    if pick is None:
+        return [
+            {"title": "Recommendation", "sentences": [f"No image is recommended; review the series manually [{ab.id}]."]},
+            {"title": "Caveats", "sentences": [
+                "The heart muscle could not be found, so banding over it was not measured "
+                f"[{ab.id}]."]},
+        ]
+    win = _f(facts, "window")
+    hom = _f(facts, "homogeneity")
+    bfm = _f(facts, "banded_fraction", lambda f: f.images == pick.images)
+    rank = _f(facts, "rank_homogeneity")
+    worst = _f(facts, "worst_banding")
+    nd = _f(facts, "null_distance")
+    nbrs = [f for f in facts if f.kind == "neighbour"]
+    n = pick.value
+    rec = []
+    if sel.abstain:
+        rec.append(f"Review the series manually; image {n} scored best but the result is uncertain [{pick.id},{ab.id}].")
+    else:
+        rec.append(f"Use image {n} [{pick.id}].")
+        lo, hi = win.value[0], win.value[-1]
+        rec.append(f"Images {lo} to {hi} are also acceptable [{win.id}]." if lo != hi
+                   else f"No neighbouring image is within the acceptable range [{win.id}].")
+    why = [f"Image {n} has the most even signal over the heart muscle, with homogeneity "
+           f"{hom.value:.3f} [{hom.id},{rank.id}].",
+           f"{pct(bfm.value)} of the heart muscle in image {n} lies inside a dark band [{bfm.id}]."]
+    if nd is not None:
+        why.append(f"Its offset is {nd.value:.1f} Hz away from the offsets at which heart pixels go dark [{nd.id}].")
+    nb = []
+    for f in nbrs:
+        img = f.images[0]
+        nb.append(f"Image {img} has homogeneity {f.value[0]:.3f} with {pct(f.value[1])} of the heart muscle banded "
+                  f"[{f.id}].")
+    w = worst.value
+    nb.append(f"The strongest banding over the heart is in images {w[0]} and {w[1]} [{worst.id}]."
+              if len(w) > 1 else f"The strongest banding over the heart is in image {w[0]} [{worst.id}].")
+    cav = []
+    if not sign.value:
+        cav.append(f"The scanner's sign convention is not confirmed, so use the image number rather than a Hz value [{sign.id}].")
+    miss = _f(facts, "missing")
+    if miss is not None:
+        mv = miss.value
+        cav.append(f"Image {mv[0]} was missing from the upload [{miss.id}]." if len(mv) == 1 else
+                   f"Images {', '.join(map(str, mv[:-1]))} and {mv[-1]} were missing from the upload [{miss.id}].")
+    if sel.abstain:
+        cav.append(f"{ab.value} [{ab.id}]")
+    cav.append(f"Measurements use one heart outline shared by all {_f(facts, 'count').value} images "
+               f"[{_f(facts, 'count').id}].")
+    return [{"title": t, "sentences": s} for t, s in zip(SECTIONS, (rec, why, nb, cav)) if s]
+
+
+# ---------------------------------------------------------------- LLM writer
+SYSTEM = (
+    "You write a short technical note for an MRI radiographer choosing a bSSFP frequency offset. "
+    "Use ONLY the facts provided. Every sentence must end with the IDs of the facts it uses, like [F3] or [F3,F5]. "
+    "Copy numbers exactly as given (percentages may be written as value*100 with one decimal). "
+    "Do not mention diagnosis, disease, cardiac motion, cine quality over time, or safety. "
+    "Refer to images by image number. If the sign convention is not confirmed, never tell anyone to enter a Hz value. "
+    'Return JSON: {"sections":[{"title":"Recommendation","sentences":[...]},{"title":"Why this image",...},'
+    '{"title":"Why not the neighbours",...},{"title":"Caveats",...}]}'
+)
+
+
+def llm_enabled() -> bool:
+    return os.environ.get("LLM_REPORT_ENABLED", "false").lower() == "true" and bool(os.environ.get("LLM_API_KEY"))
+
+
+def llm_report(facts: list[Fact], timeout: float = 12.0) -> list[dict]:
+    payload = {"facts": [f.as_dict() for f in facts], "glossary": GLOSSARY}
+    r = httpx.post(
+        os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
+        headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
+        json={"model": os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile"), "temperature": 0,
+              "response_format": {"type": "json_object"},
+              "messages": [{"role": "system", "content": SYSTEM},
+                           {"role": "user", "content": json.dumps(payload)}]},
+        timeout=timeout)
+    r.raise_for_status()
+    content = r.json()["choices"][0]["message"]["content"]
+    data = json.loads(re.sub(r"^```(json)?|```$", "", content.strip()))
+    sections = data["sections"]
+    if not isinstance(sections, list) or not all("sentences" in s for s in sections):
+        raise ValueError("bad schema")
+    return sections

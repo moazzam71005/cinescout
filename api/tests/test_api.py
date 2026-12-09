@@ -1,0 +1,125 @@
+import json
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cinescout_api.app import create_app
+from cinescout_api.feedback import FeedbackStore
+from cinescout_core.pipeline import analyse
+from synth import series_files, FakeSegmenter
+
+
+def fake_runner(files, progress):
+    return analyse(files, progress=progress, segmenter=FakeSegmenter(), use_llm=False)
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "cine")
+    app = create_app(runner=fake_runner, feedback=FeedbackStore(str(tmp_path), repo="", token=""))
+    with TestClient(app) as c:
+        c.headers["x-access-code"] = "cine"
+        yield c
+
+
+def upload(c, files):
+    return c.post("/api/analyses", files=[("files", (n, b, "application/dicom")) for n, b in files])
+
+
+def wait(c, jid, timeout=30):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        r = c.get(f"/api/analyses/{jid}")
+        if r.json()["stage"] in ("done", "failed"):
+            return r.json()
+        time.sleep(0.05)
+    raise AssertionError("job did not finish")
+
+
+def test_health_open_without_code(client):
+    r = client.get("/api/health", headers={"x-access-code": ""})
+    assert r.status_code == 200 and r.json()["access_code_required"] is True
+
+
+def test_access_code_required(client):
+    r = client.post("/api/analyses", headers={"x-access-code": "wrong"}, files=[("files", ("a", b"x"))])
+    assert r.status_code == 401 and "access code" in r.json()["detail"]
+
+
+def test_upload_poll_done(client):
+    r = upload(client, series_files())
+    assert r.status_code == 202
+    body = wait(client, r.json()["id"])
+    assert body["stage"] == "done"
+    assert body["result"]["selection"]["image_no"] == 8
+    assert [s["key"] for s in body["stages"]][0] == "reading"
+
+
+def test_block_issue_fails_job_with_message_and_fix(client):
+    body = wait(client, upload(client, series_files(n=6) + series_files(n=6)).json()["id"])
+    assert body["stage"] == "failed"
+    assert body["issues"][0]["code"] == "MIXED_SERIES" and body["issues"][0]["fix"]
+
+
+def test_worker_exception_becomes_failed(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "")
+
+    def crash(files, progress):
+        progress("segmenting")
+        raise RuntimeError("boom")
+    with TestClient(create_app(runner=crash, feedback=FeedbackStore(str(tmp_path), "", ""))) as c:
+        body = wait(c, upload(c, series_files(n=6)).json()["id"])
+    assert body["stage"] == "failed" and body["issues"][0]["code"] == "INTERNAL"
+
+
+def test_unknown_job_404(client):
+    r = client.get("/api/analyses/doesnotexist")
+    assert r.status_code == 404 and "upload again" in r.json()["detail"]
+
+
+def test_queue_full_503(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "")
+    import threading
+    gate = threading.Event()
+
+    def slow(files, progress):
+        gate.wait(10)
+        return fake_runner(files, progress)
+    with TestClient(create_app(runner=slow, feedback=FeedbackStore(str(tmp_path), "", ""))) as c:
+        files = series_files(n=6)
+        first = upload(c, files).json()["id"]
+        while c.get(f"/api/analyses/{first}").json()["stage"] == "queued":
+            time.sleep(0.02)
+        codes = [202] + [upload(c, files).status_code for _ in range(4)]
+        gate.set()
+    # 1 running + 3 waiting accepted, the 5th refused
+    assert codes.count(202) == 4 and codes[-1] == 503
+
+
+def test_temp_dir_deleted_after_job(client):
+    jid = upload(client, series_files()).json()["id"]
+    wait(client, jid)
+    job = client.app.state.store.get(jid)
+    assert job.tmp is None
+
+
+def test_feedback_saved_without_phi(client, tmp_path):
+    jid = upload(client, series_files()).json()["id"]
+    wait(client, jid)
+    r = client.post("/api/feedback", json={"analysis_id": jid, "agree": False, "chosen_image_no": 9,
+                                           "comment": "neighbour looks cleaner"})
+    assert r.status_code == 204
+    rec = json.loads((tmp_path / "feedback.jsonl").read_text().strip().splitlines()[-1])
+    assert rec["chosen_image_no"] == 9 and rec["recommended_image_no"] == 8
+    assert jid not in json.dumps(rec)  # only a hash of the id is stored
+
+
+def test_too_many_files_413(client):
+    r = upload(client, [(f"f{i}", b"x") for i in range(41)])
+    assert r.status_code == 413
+
+
+def test_openapi_has_contract(client):
+    spec = client.get("/openapi.json").json()
+    assert "AnalysisResult" in spec["components"]["schemas"]

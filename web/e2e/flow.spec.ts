@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// Recorded from a synthetic phantom series (no patient data, D13).
+const done = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixture-result.json'), 'utf8'))
+const shots = process.env.SHOTS_DIR
+
+async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean; block?: boolean } = {}) {
+  let polls = 0
+  await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, version: '0.1.0', selector: 'x', model_loaded: true,
+    llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0 } }))
+  await page.route('**/api/analyses', (r) =>
+    opts.failCode ? r.fulfill({ status: 401, json: { detail: "That access code didn't work." } })
+      : r.fulfill({ status: 202, json: { id: 'fixture' } }))
+  await page.route('**/api/analyses/fixture', (r) => {
+    polls++
+    if (opts.restart) return r.fulfill({ status: 404, json: { detail: 'gone' } })
+    if (opts.block) return r.fulfill({ json: { ...done, stage: 'failed', result: null, issues: [
+      { code: 'MIXED_SERIES', severity: 'block', message: '2 series were found in one upload (A, B).', fix: 'Upload one frequency-scout series at a time.' }] } })
+    if (polls < 3) return r.fulfill({ json: { ...done, stage: polls === 1 ? 'reading' : 'segmenting', result: null } })
+    return r.fulfill({ json: done })
+  })
+  await page.route('**/api/feedback', (r) => r.fulfill({ status: 204, body: '' }))
+}
+
+async function addFiles(page: Page) {
+  await page.locator('input[type=file]').first().setInputFiles(
+    Array.from({ length: 12 }, (_, i) => ({ name: `img${i + 2}.dcm`, mimeType: 'application/dicom', buffer: Buffer.from('DICM') })))
+}
+
+test('upload → analysing → result → feedback', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Choose the best frequency offset.' })).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/1-upload.png`, fullPage: true })
+  await addFiles(page)
+  await expect(page.getByText('12 files')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Analyse' })).toBeDisabled()
+  await page.getByLabel('Access code').fill('demo')
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await expect(page.getByRole('heading', { name: 'Analysing the series' })).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/2-analysing.png` })
+  await expect(page.getByRole('heading', { name: 'Image 8' })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('sign unconfirmed')).toBeVisible()
+  await expect(page.getByText('Standard report')).toBeVisible()
+  await expect(page.getByLabel('Image 1 missing')).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/3-result.png`, fullPage: true })
+
+  await page.getByRole('button', { name: /^Image 9,/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/4-sheet.png` })
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.getByRole('tab', { name: /Band-null map/ }).click()
+  await expect(page.getByAltText(/Band-null map/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Choose another' }).click()
+  await page.getByRole('button', { name: /^Image 9,/ }).click()
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('Thanks — saved')).toBeVisible()
+})
+
+test('wrong access code is shown next to the field', async ({ page }) => {
+  await mockApi(page, { failCode: true })
+  await page.goto('/')
+  await addFiles(page)
+  await page.getByLabel('Access code').fill('nope')
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await expect(page.getByText("That access code didn't work.")).toBeVisible()
+})
+
+test('block issue returns to upload with message, fix and files kept', async ({ page }) => {
+  await mockApi(page, { block: true })
+  await page.goto('/')
+  await addFiles(page)
+  await page.getByLabel('Access code').fill('demo')
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await expect(page.getByRole('alert')).toContainText('Upload one frequency-scout series at a time.')
+  await expect(page.getByText('12 files')).toBeVisible()
+  if (shots) await page.screenshot({ path: `${shots}/5-block.png` })
+})
+
+test('server restart while polling asks to upload again', async ({ page }) => {
+  await mockApi(page, { restart: true })
+  await page.goto('/')
+  await addFiles(page)
+  await page.getByLabel('Access code').fill('demo')
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await expect(page.getByText(/server restarted/)).toBeVisible()
+  await page.getByRole('button', { name: 'Upload again' }).click()
+  await expect(page.getByText('12 files')).toBeVisible()
+})

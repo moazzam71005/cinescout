@@ -1,0 +1,34 @@
+# CineScout selector v0.1 — frozen, parameter-free (D11).
+# Every constant below was fixed a priori (2026-12-09), before evaluating on the
+# 25-patient development set, and is never tuned on it (D12).
+version: "0.1.0"
+method: argmax_homogeneity          # audit table: best untuned method (44 % Top-1, 80 % +-1 on n=25)
+
+protocol:                            # scan-protocol convention (A3)
+  min_hz: -150
+  step_hz: 25
+  sign_convention: UNCONFIRMED       # server config only (D15). After C1: "scanner" (enter image Hz as shown)
+                                     # or "inverted" (enter -1 x image Hz; the GT sheet suggests this).
+
+window:
+  # Acceptable window = contiguous images around the pick whose homogeneity is
+  # at least this fraction of the best (a-priori: within 5 % relative).
+  fraction_of_best: 0.95
+
+abstain:
+  min_myo_pixels: 60                 # fewer -> "no myocardium found"
+  # Ambiguity: an image outside the window and >= 2 images away from the pick that
+  # scores within this relative margin of the best -> two separate candidate regions.
+  rival_margin: 0.02
+  # All offsets poor: best homogeneity below this -> review manually.
+  min_best_homogeneity: 0.50
+
+# Protocol fingerprint of the development cohort (D21). One mismatch -> warn,
+# more than one -> abstain. Excluded on purpose (they vary within the 25 development
+# cases without affecting offset selection): TR (tracks the R-R interval), matrix
+# size/orientation (208x256, 256x208, 256x230 all occur; the U-Net pads/crops).
+fingerprint:
+  sequence_prefix: "*tfi2d1"
+  flip_angle: 50
+  flip_angle_tolerance: 5
+  n_images: 13

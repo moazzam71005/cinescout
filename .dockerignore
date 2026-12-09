@@ -1,0 +1,11 @@
+.venv
+**/node_modules
+web/dist
+**/__pycache__
+**/.pytest_cache
+core/weights
+evals/results/*.local.json
+feedback_buffer
+**/test-results
+**/playwright-report
+.git
