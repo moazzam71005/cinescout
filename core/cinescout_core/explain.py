@@ -47,7 +47,8 @@ SHORT = {"homogeneity": "the homogeneity measure", "banding": "the banding detec
 
 
 def build_evidence(rows: list[ImageMetrics], sign_confirmed: bool, missing: list[int],
-                   votes: list | None = None, candidates: list[int] | None = None) -> list[Fact]:
+                   votes: list | None = None, candidates: list[int] | None = None,
+                   limit: float | None = None) -> list[Fact]:
     """Facts that do not depend on the final pick. The LLM arbitrator may cite only these, so their IDs
     are identical before and after arbitration (build_facts starts with exactly this list)."""
     F: list[Fact] = []
@@ -74,6 +75,14 @@ def build_evidence(rows: list[ImageMetrics], sign_confirmed: bool, missing: list
         if v.enabled:
             add("vote", f"{SHORT.get(v.key, v.key)} favours image", v.image_no, "", [v.image_no])
     by = {r.image_no: r for r in rows}
+    if candidates:
+        if limit is not None:
+            add("rule", "banded fraction limit for an acceptable image", limit, "", [])
+        cs = [by[c] for c in candidates]
+        add("rank_candidates_homogeneity", "candidate images ranked by homogeneity (best first)",
+            [r.image_no for r in sorted(cs, key=lambda r: -r.homogeneity)], "", candidates)
+        add("rank_candidates_banding", "candidate images ranked by banded fraction (lowest first)",
+            [r.image_no for r in sorted(cs, key=lambda r: r.banded_fraction)], "", candidates)
     for c in candidates or []:
         r = by[c]
         add("candidate", f"image {c}: homogeneity and banded fraction",
@@ -83,8 +92,8 @@ def build_evidence(rows: list[ImageMetrics], sign_confirmed: bool, missing: list
 
 def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
                 missing: list[int], votes: list | None = None, candidates: list[int] | None = None,
-                decision=None) -> list[Fact]:
-    F = build_evidence(rows, sign_confirmed, missing, votes, candidates)
+                decision=None, limit: float | None = None) -> list[Fact]:
+    F = build_evidence(rows, sign_confirmed, missing, votes, candidates, limit)
 
     def add(kind, label, value, unit="", images=()):
         F.append(Fact(f"F{len(F) + 1}", kind, label, value, unit, list(images)))
@@ -222,7 +231,7 @@ def llm_report(facts: list[Fact], timeout: float = 12.0) -> list[dict]:
     r = httpx.post(
         os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
         headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
-        json={"model": os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile"), "temperature": 0,
+        json={"model": os.environ.get("LLM_MODEL", "qwen/qwen3.8-27b"), "temperature": 0,
               "response_format": {"type": "json_object"},
               "messages": [{"role": "system", "content": SYSTEM},
                            {"role": "user", "content": json.dumps(payload)}]},

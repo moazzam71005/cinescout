@@ -5,7 +5,7 @@ import type { Decision } from '../api/client'
 
 const base: Decision = {
   status: 'divergent', route: 'llm', candidates: [4, 5, 6, 7, 8], stage_a_image: 8, final_image: 5, llm_image: 5,
-  confidence: 'medium', model: 'llama-3.3-70b-versatile', audit_notes: [],
+  confidence: 'medium', model: 'qwen/qwen3.8-27b', audit_notes: [],
   rationale: ['Image 5 has homogeneity 0.84 with 0.0% of the heart muscle banded [F9].'],
   votes: [
     { key: 'homogeneity', label: 'Signal homogeneity (1 − CoV)', image_no: 8, enabled: true, note: '' },

@@ -202,15 +202,16 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     missing = sorted(set(range(1, max(series.instance_numbers) + 1)) - set(series.instance_numbers))
     sel = select(rows, cfg, protocol_mismatches=len(mism))
     dec = None
+    limit = cfg.get("arbitration", {}).get("reject_bfm")
     if "arbitration" in cfg:  # v0.2: tools vote -> consistency check -> gated LLM arbitration -> audit
         sel, dec = decide(rows, sel, cfg,
-                          lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands),
+                          lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands, limit),
                           series.instance_numbers, sign_confirmed, llm=arbiter, use_llm=use_arbitration)
     lap("selecting")
 
     progress("explaining")
     facts = build_facts(rows, sel, sign_confirmed, missing,
-                        dec.votes if dec else None, dec.candidates if dec else None, dec)
+                        dec.votes if dec else None, dec.candidates if dec else None, dec, limit)
     report = _report(facts, sel, series.instance_numbers, sign_confirmed,
                      llm_enabled() if use_llm is None else use_llm, dec)
     win = series_window(series.images)

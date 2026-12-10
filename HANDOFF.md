@@ -5,7 +5,7 @@ your doctor or your supervisor. Do them in this order. Tick them off as you go.
 
 ---
 
-## Step 1 — Get a free LLM key (10 minutes) · needed for the LLM arbitration
+## Step 1 — Get a free LLM key · ✅ done (key is in `.env`, verified)
 
 1. Go to **https://console.groq.com**, sign up (free) and click **API Keys → Create API Key**.
 2. Copy the key (it starts with `gsk_`).
@@ -67,7 +67,10 @@ Until they say yes, only use the app on this laptop.
 
 - Stage A alone (highest homogeneity): **12/25 exact (48 %), 20/25 within one image (80 %)**. Always picking
   image 8 would give 28 % / 84 %, so "within one image" alone is not better than that guess — say so.
-- The tools disagree in **7 of 25** cases; only those go to the LLM. The LLM numbers come after Step 1.
+- The tools disagree in **7 of 25** cases; only those go to the LLM (Qwen 3.8 27B on Groq, the Exp 13 model).
+  With it: **12/25 exact (48 %), 21/25 within one image (84 %), average error 20 Hz (was 26), severe misses 1 (was 3),
+  no "review manually" left (was 2)**. The LLM changed 3 decisions: 2 better, 1 worse. Within one image now *equals*
+  the always-image-8 guess (84 %); exact match and average error beat it (28 %, 25 Hz).
 - In research, Exp 18 (ViT + BiLSTM + LLM arbitration) reached 92 % within one image; the LLM changed 5 decisions
   (4 better, 0 worse). Few cases → promising, not proof.
 - All 25 cases were used during development; there is no unseen test set until Step 2.

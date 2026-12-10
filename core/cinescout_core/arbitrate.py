@@ -121,7 +121,8 @@ SYSTEM = (
     "better; (4) choose ONLY from the candidate images given. Write 1-3 short sentences of rationale. Every "
     "sentence must end with the IDs of the facts it uses, like [F5] or [F5,F7], copy numbers exactly as given "
     "(a fraction may be written as a percentage with one decimal), refer to images as 'image N', and never mention "
-    "diagnosis, disease, motion or safety. Reply with JSON only: "
+    "diagnosis, disease, motion or safety. When you mention the banding limit, cite the limit fact; when you use "
+    "words like highest, lowest or best, cite a ranking fact. Reply with JSON only: "
     '{"recommended_image": <int>, "confidence": "high|medium|low", "rationale": ["...", "..."]}'
 )
 
@@ -133,11 +134,20 @@ def llm_available() -> bool:
 
 
 def llm_model() -> str:
-    return os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+    return os.environ.get("LLM_MODEL", "qwen/qwen3.8-27b")
 
 
 def groq_call(timeout: float) -> LLMFn:
     def call(system: str, user: str) -> str:
+        for attempt in (1, 2):  # one retry on a dropped connection; anything else falls back to Stage A
+            try:
+                return _post(system, user)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                if attempt == 2:
+                    raise
+        raise RuntimeError("unreachable")
+
+    def _post(system: str, user: str) -> str:
         r = httpx.post(
             os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
             headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},

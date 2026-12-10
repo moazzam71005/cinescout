@@ -38,7 +38,7 @@ if (Test-Path $dotenv) {
   }
   Write-Host "Loaded settings from .env"
 }
-if ($env:LLM_API_KEY) { Write-Host "LLM arbitration: ON ($(if ($env:LLM_MODEL) { $env:LLM_MODEL } else { 'llama-3.3-70b-versatile' }))" -ForegroundColor Cyan }
+if ($env:LLM_API_KEY) { Write-Host "LLM arbitration: ON ($(if ($env:LLM_MODEL) { $env:LLM_MODEL } else { 'qwen/qwen3.8-27b' }))" -ForegroundColor Cyan }
 else { Write-Host "LLM arbitration: off (no LLM_API_KEY) - disagreements keep the Stage-A pick" -ForegroundColor Yellow }
 
 $env:DEMO_ACCESS_CODE = $Code

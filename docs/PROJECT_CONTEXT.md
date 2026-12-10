@@ -105,6 +105,12 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
      dropped, none left → reject). On any failure, error or missing key, Stage A stands.
    - The result screen draws this path for every case ("How this image was chosen").
    - Dry run without an LLM (25 cases): 18 agree, 7 would be arbitrated; results equal v0.1 (12/25, 20/25).
+   - **With the LLM** (Groq `qwen/qwen3.8-27b`, the Exp 13 model; `evals/results/selector_v0_2_arbitrated.json`):
+     7 arbitrated, 7 passed the audit; 2 improved, 1 worse, 4 unchanged. Top-1 12/25 (48 %), within ±1 21/25 (84 %),
+     MAE 26 → 20 Hz, severe misses (≥ 3 images) 3 → 1, "review manually" 2 → 0. Constant image 8: 28 % / 84 % / 25 Hz.
+   - Disclosure: run 1 (`selector_v0_2_arbitrated_run1.json`) rejected 3 arbitrations because the verifier could not
+     trace "8 %" and "highest" to facts; the limit and candidate rankings were then added as citable facts (no
+     decision rule changed), and a connection retry was added after two timeouts. Same rules otherwise.
    `SELECTOR_CONFIG=selector_v0_1.yaml` restores the frozen v0.1.
 5. **Explain:** build a FactSheet of numbered facts (F1, F2, …). The report has four parts (Recommendation, Why
    this image, Why not the neighbours, Caveats), and every sentence cites its facts. A **deterministic verifier**

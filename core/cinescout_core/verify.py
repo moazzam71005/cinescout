@@ -19,7 +19,8 @@ CITE = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
 NUM = re.compile(r"(?<![A-Za-z])[-+−]?\d+(?:\.\d+)?")
 IMAGE_REF = re.compile(r"\bimages?\s+(\d+)(?:\s*(?:,|and|to|–|-)\s*(\d+))*", re.I)
 COMPARATIVE = re.compile(r"\b(lowest|highest|best|worst|most|least|only|all|every|strongest|weakest|minimum|maximum)\b", re.I)
-RANK_KINDS = {"rank_homogeneity", "worst_banding", "pick", "window", "count", "abstain", "vote", "decision"}
+RANK_KINDS = {"rank_homogeneity", "worst_banding", "pick", "window", "count", "abstain", "vote", "decision",
+              "rank_candidates_homogeneity", "rank_candidates_banding", "rule"}
 FORBIDDEN = re.compile(
     r"\b(diagnos\w*|disease|patholog\w*|infarct\w*|ischemi\w*|ischaemi\w*|cardiomyopath\w*|ejection|"
     r"temporal(ly)?\s+(instab\w*|variab\w*)|cardiac motion|wall motion|motion artefact|motion artifact|"

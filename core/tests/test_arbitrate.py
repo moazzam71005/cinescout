@@ -25,7 +25,7 @@ CONSENSUS = rows({7: 0.85, 8: 0.9, 9: 0.84}, {7: 0.0, 8: 0.0, 9: 0.01})
 
 def run(r, llm=None, use_llm=True):
     sel = select(r, CFG)
-    return sel, *decide(r, sel, CFG, lambda v, c: build_evidence(r, True, [], v, c), list(range(1, 14)), True,
+    return sel, *decide(r, sel, CFG, lambda v, c: build_evidence(r, True, [], v, c, CFG["arbitration"]["reject_bfm"]), list(range(1, 14)), True,
                         llm=llm, use_llm=use_llm)
 
 
@@ -60,7 +60,7 @@ def test_divergent_is_arbitrated_and_report_verifies():
     assert dec.status == "divergent" and dec.route == "llm"
     assert dec.stage_a_image == 8 and sel.image_no == dec.final_image == 5 and not sel.abstain
     assert 5 in dec.candidates and 8 in dec.candidates
-    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec)
+    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec, CFG["arbitration"]["reject_bfm"])
     report = template_report(facts, sel, dec)
     assert not verify_report(report, facts, list(range(1, 14)), True)
     text = " ".join(s for sec in report for s in sec["sentences"])
@@ -83,7 +83,7 @@ def test_unverified_rationale_sentence_dropped_or_rejected():
 def test_no_key_keeps_stage_a_with_verified_caveat():
     _, sel, dec = run(DIVERGENT, use_llm=False)
     assert dec.route == "llm_unavailable" and sel.image_no == 8
-    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec)
+    facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec, CFG["arbitration"]["reject_bfm"])
     report = template_report(facts, sel, dec)
     assert not verify_report(report, facts, list(range(1, 14)), True)
     assert any("no arbitration result" in s for sec in report for s in sec["sentences"])
@@ -100,3 +100,15 @@ def test_heavily_banded_image_never_a_candidate():
     _, sel, dec = run(DIVERGENT, use_llm=False)
     by = {r.image_no: r for r in DIVERGENT}
     assert all(by[c].banded_fraction <= CFG["arbitration"]["reject_bfm"] for c in dec.candidates)
+
+
+def test_rationale_citing_limit_and_ranking_facts_passes():
+    def llm(system, user):
+        facts = json.loads(user)["facts"]
+        lim = next(f for f in facts if f["kind"] == "rule")
+        rk = next(f for f in facts if f["kind"] == "rank_candidates_banding")
+        return json.dumps({"recommended_image": 5, "confidence": "high", "rationale": [
+            f"Image 5 has the lowest banded fraction of the candidates [{rk['id']}].",
+            f"Every candidate stays under the 8% banding limit [{lim['id']}]."]})
+    _, sel, dec = run(DIVERGENT, llm=llm)
+    assert dec.route == "llm" and len(dec.rationale) == 2 and not dec.audit_notes
