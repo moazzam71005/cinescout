@@ -9,9 +9,9 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.14", cache: pip }   # same as local dev: the API contract is generated there
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e core -e api pytest
       - name: core tests (synthetic fixtures; U-Net replaced by the phantom mask)
@@ -21,6 +21,7 @@ jobs:
       - name: API contract is up to date (D7)
         run: |
           cd api && python export_openapi.py
+          python -c "import fastapi, pydantic, sys; print('python', sys.version.split()[0], 'fastapi', fastapi.__version__, 'pydantic', pydantic.VERSION)"
           git diff --exit-code openapi.json || (echo "Run: python api/export_openapi.py && cd web && npm run gen:api" && exit 1)
       - name: no patient data in the repo (D13)
         run: |
@@ -30,8 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm test
@@ -43,6 +44,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: [python, web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: build image (weights not fetched in CI)
         run: DOCKER_BUILDKIT=1 docker build -t cinescout:ci .
