@@ -49,6 +49,34 @@ def render_overlay(img: np.ndarray, mask: np.ndarray, win) -> str:
     return _png(rgba)
 
 
+AGREE = (100, 210, 255)     # --agree
+
+
+def render_agreement(agreement: np.ndarray) -> str:
+    """Transparent RGBA layer: how many of the per-image segmentations called each pixel myocardium.
+    Opacity grows with agreement, so pixels every image agrees on read solid."""
+    h, w = agreement.shape
+    rgba = np.zeros((h, w, 4), np.uint8)
+    a = np.clip(agreement, 0, 1)
+    on = a > 0
+    rgba[on, :3] = AGREE
+    rgba[on, 3] = (40 + 200 * a[on]).astype(np.uint8)
+    return _png(rgba)
+
+
+def heart_box(mask: np.ndarray, pad: float = 0.6) -> list[float] | None:
+    """Square crop around the myocardium, as fractions of width/height [x0, y0, x1, y1]."""
+    ys, xs = np.nonzero(myo_mask(mask))
+    if len(xs) == 0:
+        return None
+    h, w = mask.shape
+    cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+    half = max(xs.max() - xs.min(), ys.max() - ys.min()) / 2 * (1 + pad) + 4
+    half = min(half, min(h, w) / 2)
+    cx, cy = min(max(cx, half), w - half), min(max(cy, half), h - half)
+    return [round(float(v), 4) for v in ((cx - half) / w, (cy - half) / h, (cx + half) / w, (cy + half) / h)]
+
+
 def render_null_map(nmap: np.ndarray, body: np.ndarray, center_hz: float = 0.0, span_hz: float = 150.0) -> str:
     """Diverging map of the offset at which each pixel goes dark: blue = negative, red = positive."""
     t = np.clip((nmap - center_hz) / span_hz, -1, 1)

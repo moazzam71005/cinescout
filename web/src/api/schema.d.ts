@@ -119,6 +119,7 @@ export interface components {
                 [key: string]: number;
             };
             decision?: components["schemas"]["DecisionOut"] | null;
+            segmentation?: components["schemas"]["SegmentationOut"] | null;
         };
         /** Body_create_api_analyses_post */
         Body_create_api_analyses_post: {
@@ -315,6 +316,20 @@ export interface components {
             title: string;
             /** Sentences */
             sentences: string[];
+        };
+        /**
+         * SegmentationOut
+         * @description How the heart was found: per-image U-Net masks merged by per-pixel majority vote.
+         */
+        SegmentationOut: {
+            /** Agreement Png */
+            agreement_png: string | null;
+            /** Heart Box */
+            heart_box: number[] | null;
+            /** Dice */
+            dice: number[];
+            /** Myo Pixels */
+            myo_pixels: number;
         };
         /** SelectionOut */
         SelectionOut: {

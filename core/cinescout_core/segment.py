@@ -98,6 +98,12 @@ class Segmenter:
 
     def consensus(self, images: list[np.ndarray], batched: bool = False) -> np.ndarray:
         """Per-pixel majority vote of the per-image label maps."""
+        return self.consensus_with_agreement(images, batched)[0]
+
+    def consensus_with_agreement(self, images: list[np.ndarray], batched: bool = False
+                                 ) -> tuple[np.ndarray, np.ndarray, list[float]]:
+        """Consensus mask; per pixel, the fraction of images whose own mask called it myocardium;
+        per image, the Dice overlap of its own myocardium mask with the consensus myocardium."""
         if batched:
             preps = [self._prep(im) for im in images]
             x = torch.from_numpy(np.stack([p[0] for p in preps])[:, None]).float()
@@ -108,4 +114,15 @@ class Segmenter:
             masks = [self.segment_one(im) for im in images]
         stack = np.stack(masks)
         votes = np.stack([(stack == c).sum(0) for c in range(NUM_CLASSES)])
-        return votes.argmax(0).astype(np.uint8)
+        cons = votes.argmax(0).astype(np.uint8)
+        return cons, (votes[MYO] / len(masks)).astype(np.float32), dice_to_consensus(masks, cons)
+
+
+def dice_to_consensus(masks: list[np.ndarray], cons: np.ndarray) -> list[float]:
+    ref = cons == MYO
+    out = []
+    for m in masks:
+        own = m == MYO
+        denom = int(own.sum() + ref.sum())
+        out.append(round(2 * int((own & ref).sum()) / denom, 3) if denom else 0.0)
+    return out

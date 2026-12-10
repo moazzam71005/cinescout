@@ -115,3 +115,8 @@ class FakeSegmenter:
             m[myo] = 2
             m[blood] = 3
         return m
+
+    def consensus_with_agreement(self, images, batched=False):
+        m = self.consensus(images)
+        agree = (m == 2).astype(np.float32)
+        return m, agree, [1.0 if self.heart else 0.0] * len(images)

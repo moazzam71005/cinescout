@@ -176,6 +176,8 @@ def test_analyse_end_to_end_template():
     assert res.selection.image_no == 8 and res.report.source == "template" and res.report.verifier_passed
     assert len(res.images) == 13 and res.images[0].image_png.startswith("data:image/png;base64,")
     assert res.protocol.sign_confirmed is True and res.selection.offset_hz == -25.0  # shipped config: inverted (GT sheet)
+    seg = res.segmentation
+    assert seg and seg.agreement_png.startswith("data:image/png") and len(seg.dice) == 13 and seg.heart_box
 
 
 def test_analyse_block_raises():
@@ -235,3 +237,15 @@ def test_inverted_sign_convention_flips_displayed_hz(monkeypatch):
 def test_shipped_config_uses_gt_sheet_sign():
     from cinescout_core.select import load_config
     assert load_config()["protocol"]["sign_convention"] == "inverted"
+
+
+def test_segmentation_block_reports_agreement_and_crop():
+    import numpy as np
+    from cinescout_core.segment import dice_to_consensus
+    from cinescout_core.render import heart_box
+    cons = np.zeros((40, 40), np.uint8); cons[10:20, 10:20] = 2
+    other = np.zeros_like(cons); other[10:20, 10:15] = 2
+    assert dice_to_consensus([cons, other], cons) == [1.0, round(2 * 50 / 150, 3)]
+    box = heart_box(cons)
+    assert box is not None and 0 <= box[0] < 0.25 and box[2] > 0.5 - 1e-6
+    assert heart_box(np.zeros_like(cons)) is None

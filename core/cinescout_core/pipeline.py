@@ -12,8 +12,9 @@ from . import __version__
 from .explain import build_evidence, build_facts, template_report, llm_enabled, llm_report, Fact
 from .arbitrate import Decision, LLMFn, decide
 from .ingest import Issue as _Issue, IngestError, read_series
-from .measure import measure, offsets_for, myo_found
-from .render import render_image, render_overlay, render_null_map, series_window, body_mask
+from .measure import measure, offsets_for, myo_found, myo_mask
+from .render import (render_image, render_overlay, render_null_map, render_agreement, heart_box,
+                     series_window, body_mask)
 from .segment import Segmenter
 from .select import load_config, select, fingerprint_mismatches
 from .verify import verify_report
@@ -123,6 +124,14 @@ class Versions(BaseModel):
     report: str
 
 
+class SegmentationOut(BaseModel):
+    """How the heart was found: per-image U-Net masks merged by per-pixel majority vote."""
+    agreement_png: Optional[str]      # RGBA layer: share of images labelling each pixel myocardium
+    heart_box: Optional[list[float]]  # [x0, y0, x1, y1] as fractions of the image, for a zoomed view
+    dice: list[float]                 # per image (in image order): own mask vs consensus myocardium
+    myo_pixels: int
+
+
 class AnalysisResult(BaseModel):
     series_label: str
     n_images: int
@@ -136,6 +145,7 @@ class AnalysisResult(BaseModel):
     versions: Versions
     timings_s: dict[str, float]
     decision: Optional[DecisionOut] = None
+    segmentation: Optional[SegmentationOut] = None
 
 
 class AnalysisFailed(Exception):
@@ -187,7 +197,10 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
 
     progress("segmenting")
     seg = segmenter or Segmenter.shared()
-    mask = seg.consensus(series.images)
+    if hasattr(seg, "consensus_with_agreement"):
+        mask, agreement, dice = seg.consensus_with_agreement(series.images)
+    else:
+        mask, agreement, dice = seg.consensus(series.images), None, []
     lap("segmenting")
 
     progress("measuring")
@@ -222,6 +235,9 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
                                null_distance_hz=r.null_distance_hz, image_png=render_image(img, win),
                                overlay_png=render_overlay(img, mask, win)))
     nm = render_null_map(nmap, body_mask(series.images)) if myo_found(mask) else None
+    segmentation = SegmentationOut(
+        agreement_png=render_agreement(agreement) if agreement is not None and myo_found(mask) else None,
+        heart_box=heart_box(mask), dice=dice, myo_pixels=int(myo_mask(mask).sum()))
     lap("explaining")
 
     return AnalysisResult(
@@ -238,6 +254,7 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
                           report="llm-v1" if report.source == "llm" else "template-v1"),
         timings_s=T,
         decision=DecisionOut(**dec.as_dict()) if dec else None,
+        segmentation=segmentation,
     )
 
 

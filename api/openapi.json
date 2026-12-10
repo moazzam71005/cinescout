@@ -277,6 +277,16 @@
         "type": "null"
        }
       ]
+     },
+     "segmentation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SegmentationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -886,6 +896,55 @@
      "sentences"
     ],
     "title": "ReportSection"
+   },
+   "SegmentationOut": {
+    "properties": {
+     "agreement_png": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Png"
+     },
+     "heart_box": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Heart Box"
+     },
+     "dice": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Dice"
+     },
+     "myo_pixels": {
+      "type": "integer",
+      "title": "Myo Pixels"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agreement_png",
+     "heart_box",
+     "dice",
+     "myo_pixels"
+    ],
+    "title": "SegmentationOut",
+    "description": "How the heart was found: per-image U-Net masks merged by per-pixel majority vote."
    },
    "SelectionOut": {
     "properties": {
