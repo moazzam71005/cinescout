@@ -15,7 +15,7 @@ from dataclasses import dataclass, asdict
 import numpy as np
 from scipy import ndimage
 
-from .segment import MYO, LV
+from .segment import MYO
 
 BAND_THRESHOLD = 0.60
 MIN_MYO_PIXELS = 60

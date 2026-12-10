@@ -13,9 +13,9 @@ from .explain import build_evidence, build_facts, template_report, llm_enabled, 
 from .arbitrate import Decision, LLMFn, decide
 from .ingest import Issue as _Issue, IngestError, read_series
 from .measure import measure, offsets_for, myo_found, myo_mask
-from .render import (render_image, render_overlay, render_null_map, render_agreement, heart_box,
+from .render import (render_image, render_overlay, render_null_map, render_agreement, render_labels, heart_box,
                      series_window, body_mask)
-from .segment import Segmenter
+from .segment import Segmenter, LV, RV
 from .select import load_config, select, fingerprint_mismatches
 from .verify import verify_report
 
@@ -25,7 +25,7 @@ Stage = Literal["queued", "reading", "checking", "segmenting", "measuring", "sel
                 "explaining", "done", "failed"]
 STAGE_LABELS: dict[str, str] = {
     "queued": "Waiting in line", "reading": "Reading files", "checking": "Checking series",
-    "segmenting": "Finding the heart", "measuring": "Measuring banding", "selecting": "Tools vote and arbitrate",
+    "segmenting": "Segmenting the left ventricle", "measuring": "Measuring banding", "selecting": "Tools vote and arbitrate",
     "explaining": "Writing explanation", "done": "Done", "failed": "Stopped",
 }
 
@@ -125,11 +125,14 @@ class Versions(BaseModel):
 
 
 class SegmentationOut(BaseModel):
-    """How the heart was found: per-image U-Net masks merged by per-pixel majority vote."""
+    """LV segmentation: per-image LVSA U-Net masks merged by per-pixel majority vote."""
+    labels_png: Optional[str] = None  # RGBA layer: LV blood pool, LV myocardium, RV blood pool
     agreement_png: Optional[str]      # RGBA layer: share of images labelling each pixel myocardium
     heart_box: Optional[list[float]]  # [x0, y0, x1, y1] as fractions of the image, for a zoomed view
     dice: list[float]                 # per image (in image order): own mask vs consensus myocardium
     myo_pixels: int
+    lv_pixels: int = 0
+    rv_pixels: int = 0
 
 
 class AnalysisResult(BaseModel):
@@ -237,7 +240,9 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     nm = render_null_map(nmap, body_mask(series.images)) if myo_found(mask) else None
     segmentation = SegmentationOut(
         agreement_png=render_agreement(agreement) if agreement is not None and myo_found(mask) else None,
-        heart_box=heart_box(mask), dice=dice, myo_pixels=int(myo_mask(mask).sum()))
+        labels_png=render_labels(mask) if myo_found(mask) else None,
+        heart_box=heart_box(mask), dice=dice, myo_pixels=int(myo_mask(mask).sum()),
+        lv_pixels=int((mask == LV).sum()), rv_pixels=int((mask == RV).sum()))
     lap("explaining")
 
     return AnalysisResult(

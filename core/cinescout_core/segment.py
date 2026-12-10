@@ -1,4 +1,4 @@
-"""LVSA U-Net consensus segmentation (labels: 0 bg, 1 RV, 2 myocardium, 3 LV pool).
+"""LVSA U-Net consensus segmentation (labels: 0 bg, 1 LV blood pool, 2 LV myocardium, 3 RV blood pool).
 
 Ported from the research repo's `seg_advchain/adapter.py` (with the `_unpad` fix).
 Per-image inference (D18: batch only if profiling on the host shows >= 30 % gain;
@@ -19,7 +19,7 @@ from .unet.unet import UNet
 log = logging.getLogger(__name__)
 CROP = 256
 NUM_CLASSES = 4
-MYO, LV = 2, 3
+LV, MYO, RV = 1, 2, 3  # standard LVSA labels (checked against the exp8 overlays: 1 sits inside the ring)
 
 DEFAULT_WEIGHTS = Path(__file__).resolve().parent.parent / "weights" / "Unet_LVSA_best.pkl"
 

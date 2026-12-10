@@ -12,7 +12,7 @@ import { fmtHz, num3, pct } from '../lib/format'
 type Step = { key: string; n: number; label: string; icon: typeof Heart }
 const STEPS: Step[] = [
   { key: 'read', n: 1, label: 'Read', icon: FileMagnifyingGlass },
-  { key: 'heart', n: 2, label: 'Find the heart', icon: Heart },
+  { key: 'heart', n: 2, label: 'Segment the LV', icon: Heart },
   { key: 'measure', n: 3, label: 'Measure', icon: ChartLineUp },
   { key: 'vote', n: 4, label: 'Tools vote', icon: GitFork },
   { key: 'decide', n: 5, label: 'Check & arbitrate', icon: Brain },
@@ -25,7 +25,7 @@ const STATUS: Record<string, { label: string; tone: 'ok' | 'warn' | 'neutral'; t
   borderline: { label: 'Borderline banding', tone: 'warn', text: 'The most even image still had heart muscle in a dark band, so the decision went to arbitration.' },
   divergent: { label: 'Tools disagree', tone: 'warn', text: 'The tools picked images more than one step apart, so the decision went to arbitration.' },
   single: { label: 'One tool only', tone: 'neutral', text: 'Only one tool produced a vote.' },
-  none: { label: 'Not applicable', tone: 'neutral', text: 'No tool could vote because the heart muscle was not found.' },
+  none: { label: 'Not applicable', tone: 'neutral', text: 'No tool could vote because the myocardium was not found.' },
 }
 const ROUTE: Record<string, string> = {
   deterministic: 'Not needed',
@@ -45,7 +45,7 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
   const [cur, setCur] = useState<number>(recommended ?? rows[Math.floor(rows.length / 2)]?.image_no ?? 1)
   const [playing, setPlaying] = useState(false)
   const [zoom, setZoom] = useState(true)
-  const [layer, setLayer] = useState<'agreement' | 'outline'>('agreement')
+  const [layer, setLayer] = useState<'labels' | 'agreement' | 'outline'>('labels')
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const idx = Math.max(0, rows.findIndex((r) => r.image_no === cur))
   const row = rows[idx]
@@ -110,7 +110,9 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
           <figure className="walk-viewer">
             <div className="viewer-box">
             <Viewer row={row} box={zoom ? seg?.heart_box ?? null : null}
-                    layer={S.key === 'heart' ? (layer === 'agreement' ? seg?.agreement_png ?? null : row.overlay_png) : row.overlay_png}
+                    layer={S.key === 'heart'
+                      ? (layer === 'labels' ? seg?.labels_png ?? row.overlay_png : layer === 'agreement' ? seg?.agreement_png ?? null : row.overlay_png)
+                      : row.overlay_png}
                     alt={`Image ${row.image_no}, ${fmtHz(row.offset_hz)}`} />
             <div className="hud" aria-hidden="true">
               <span className="mono">IMG {String(row.image_no).padStart(2, '0')} · {fmtHz(row.offset_hz)}</span>
@@ -120,10 +122,11 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
               {seg?.heart_box && (
                 <button className="toggle" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>Zoom to heart</button>
               )}
-              {S.key === 'heart' && seg?.agreement_png && (
+              {S.key === 'heart' && (seg?.labels_png || seg?.agreement_png) && (
                 <div className="seg" role="group" aria-label="Layer">
-                  <button className="toggle" aria-pressed={layer === 'agreement'} onClick={() => setLayer('agreement')}>Agreement</button>
-                  <button className="toggle" aria-pressed={layer === 'outline'} onClick={() => setLayer('outline')}>Consensus outline</button>
+                  {seg?.labels_png && <button className="toggle" aria-pressed={layer === 'labels'} onClick={() => setLayer('labels')}>Segmentation</button>}
+                  {seg?.agreement_png && <button className="toggle" aria-pressed={layer === 'agreement'} onClick={() => setLayer('agreement')}>Agreement</button>}
+                  <button className="toggle" aria-pressed={layer === 'outline'} onClick={() => setLayer('outline')}>Myocardium outline</button>
                 </div>
               )}
             </div>
@@ -135,7 +138,7 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
 
         <div className="walk-panel">
           {S.key === 'read' && <ReadPanel result={result} />}
-          {S.key === 'heart' && <HeartPanel result={result} cur={cur} onPick={setCur} />}
+          {S.key === 'heart' && <HeartPanel result={result} cur={cur} onPick={setCur} layer={layer} />}
           {S.key === 'measure' && <MeasurePanel result={result} row={row} cur={cur} onPick={setCur} limit={limit} />}
           {S.key === 'vote' && <VotePanel result={result} cur={cur} onPick={setCur} />}
           {S.key === 'decide' && <DecidePanel result={result} cur={cur} onPick={setCur} limit={limit} />}
@@ -341,7 +344,15 @@ function ReadPanel({ result }: { result: AnalysisResult }) {
   )
 }
 
-function HeartPanel({ result, cur, onPick }: { result: AnalysisResult; cur: number; onPick: (n: number) => void }) {
+const CLASSES = [
+  { key: 'lv', label: 'LV blood pool', cls: 'sw-lv' },
+  { key: 'myo', label: 'LV myocardium', cls: 'sw-myo' },
+  { key: 'rv', label: 'RV blood pool', cls: 'sw-rv' },
+] as const
+
+function HeartPanel({ result, cur, onPick, layer }: {
+  result: AnalysisResult; cur: number; onPick: (n: number) => void; layer: 'labels' | 'agreement' | 'outline'
+}) {
   const seg = result.segmentation
   const rows = result.images
   const dice = seg?.dice ?? []
@@ -349,24 +360,45 @@ function HeartPanel({ result, cur, onPick }: { result: AnalysisResult; cur: numb
   const meanDice = dice.length ? dice.reduce((a, b) => a + b, 0) / dice.length : null
   return (
     <>
-      <Lede title="Find the heart muscle">
-        A U-Net segmented each of the {rows.length} images on its own. The masks then voted pixel by pixel, so a dark
-        band in one image can't erase the muscle. Blue shows how many images agreed; solid means all of them.
+      <Lede title="Segment the left ventricle">
+        The LVSA U-Net (Unet_LVSA_best weights) labels every image into three regions: LV blood pool, LV myocardium
+        and RV blood pool. It runs on each of the {rows.length} images separately, then the masks vote pixel by pixel,
+        so a dark band in one image can't erase the myocardium. Only the myocardium is used for scoring.
       </Lede>
       {seg && seg.myo_pixels > 0 ? (
         <>
+          {layer === 'agreement' ? (
+            <p className="caption legend-note">
+              <span className="sw sw-agree" aria-hidden="true" /> Myocardium agreement: faint = few images, solid = all {rows.length}.
+            </p>
+          ) : layer === 'outline' ? (
+            <p className="caption legend-note">
+              <span className="sw sw-contour" aria-hidden="true" /> Consensus myocardium outline
+              <span className="sw sw-band" aria-hidden="true" /> myocardium in a dark band
+            </p>
+          ) : (
+            <ul className="legend" aria-label="Segmentation classes">
+              {CLASSES.map((c) => (
+                <li key={c.key}>
+                  <span className={`sw ${c.cls}`} aria-hidden="true" />{c.label}
+                  <span className="mono caption">
+                    {c.key === 'lv' ? seg.lv_pixels : c.key === 'myo' ? seg.myo_pixels : seg.rv_pixels} px
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <dl className="kv walk-kv">
-            <dt>Heart-muscle pixels in consensus</dt><dd>{seg.myo_pixels}</dd>
             {meanDice != null && (<><dt>Mean overlap with consensus (Dice)</dt><dd>{meanDice.toFixed(2)}</dd></>)}
           </dl>
           {dice.length > 0 && (
             <Chart rows={withDice as ImageRow[]} value={(r) => (r as typeof withDice[number]).dice} kind="bar" cur={cur} onPick={onPick}
                    label="Each image's own mask vs the consensus (Dice)" fmt={(v) => v.toFixed(2)} />
           )}
-          <p className="caption">Images where banding hides the muscle overlap less with the consensus. That's why one shared mask is used to measure all {rows.length}.</p>
+          <p className="caption">Images where banding hides the myocardium overlap less with the consensus. That's why one shared mask is used to measure all {rows.length}.</p>
         </>
       ) : (
-        <p className="callout">The heart muscle was not found, so nothing could be measured.</p>
+        <p className="callout">The myocardium was not found, so nothing could be measured.</p>
       )}
     </>
   )

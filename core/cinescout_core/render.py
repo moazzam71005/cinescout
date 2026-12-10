@@ -9,6 +9,7 @@ from PIL import Image
 from scipy import ndimage
 
 from .measure import BAND_THRESHOLD, myo_mask
+from .segment import LV, MYO, RV
 
 CONTOUR = (255, 159, 10)    # --contour
 BAND = (191, 90, 242)       # --band
@@ -50,6 +51,17 @@ def render_overlay(img: np.ndarray, mask: np.ndarray, win) -> str:
 
 
 AGREE = (100, 210, 255)     # --agree
+# Same colours as the research QA figures (exp8_seg_qc), so the app and the thesis match.
+LABEL_RGB = {LV: (255, 200, 0), MYO: (50, 220, 50), RV: (50, 100, 255)}
+
+
+def render_labels(mask: np.ndarray, alpha: int = 120) -> str:
+    """Transparent RGBA layer of the consensus segmentation: LV blood pool, LV myocardium, RV blood pool."""
+    h, w = mask.shape
+    rgba = np.zeros((h, w, 4), np.uint8)
+    for label, rgb in LABEL_RGB.items():
+        rgba[mask == label] = (*rgb, alpha)
+    return _png(rgba)
 
 
 def render_agreement(agreement: np.ndarray) -> str:

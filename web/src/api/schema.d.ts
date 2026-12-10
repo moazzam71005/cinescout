@@ -319,9 +319,11 @@ export interface components {
         };
         /**
          * SegmentationOut
-         * @description How the heart was found: per-image U-Net masks merged by per-pixel majority vote.
+         * @description LV segmentation: per-image LVSA U-Net masks merged by per-pixel majority vote.
          */
         SegmentationOut: {
+            /** Labels Png */
+            labels_png?: string | null;
             /** Agreement Png */
             agreement_png: string | null;
             /** Heart Box */
@@ -330,6 +332,16 @@ export interface components {
             dice: number[];
             /** Myo Pixels */
             myo_pixels: number;
+            /**
+             * Lv Pixels
+             * @default 0
+             */
+            lv_pixels: number;
+            /**
+             * Rv Pixels
+             * @default 0
+             */
+            rv_pixels: number;
         };
         /** SelectionOut */
         SelectionOut: {

@@ -465,3 +465,12 @@ tr.hl td { background: rgba(192, 132, 252, .12); }
 .ok-t { color: var(--ok); } .warn-t { color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { .viewer .layered, .walk-tab, .c-bar { transition: none; } }
 @media print { .walk { display: none; } }
+/* segmentation legend: same colours as the research QA overlays (exp8_seg_qc) */
+.legend { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: .85rem; }
+.legend li { display: inline-flex; align-items: center; gap: .45rem; }
+.legend .caption { margin-left: .15rem; }
+.legend-note { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.sw { width: 12px; height: 12px; border-radius: 3px; flex: none; display: inline-block; }
+.sw-lv { background: rgb(255, 200, 0); } .sw-myo { background: rgb(50, 220, 50); } .sw-rv { background: rgb(50, 100, 255); }
+.sw-agree { background: linear-gradient(90deg, rgba(100, 210, 255, .2), rgb(100, 210, 255)); width: 28px; }
+.sw-contour { background: var(--contour); } .sw-band { background: var(--band); margin-left: .6rem; }

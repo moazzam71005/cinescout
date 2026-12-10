@@ -899,6 +899,17 @@
    },
    "SegmentationOut": {
     "properties": {
+     "labels_png": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Labels Png"
+     },
      "agreement_png": {
       "anyOf": [
        {
@@ -934,6 +945,16 @@
      "myo_pixels": {
       "type": "integer",
       "title": "Myo Pixels"
+     },
+     "lv_pixels": {
+      "type": "integer",
+      "title": "Lv Pixels",
+      "default": 0
+     },
+     "rv_pixels": {
+      "type": "integer",
+      "title": "Rv Pixels",
+      "default": 0
      }
     },
     "type": "object",
@@ -944,7 +965,7 @@
      "myo_pixels"
     ],
     "title": "SegmentationOut",
-    "description": "How the heart was found: per-image U-Net masks merged by per-pixel majority vote."
+    "description": "LV segmentation: per-image LVSA U-Net masks merged by per-pixel majority vote."
    },
    "SelectionOut": {
     "properties": {

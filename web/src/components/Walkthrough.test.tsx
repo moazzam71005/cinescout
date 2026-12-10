@@ -18,7 +18,7 @@ const result = {
   report: { source: 'template', sections: [{ title: 'Why', sentences: ['Use image 2 [F1].'] }], verifier_passed: true, failed_claims: [], llm_attempted: false },
   versions: { app: 'x', selector: 'x', selector_hash: 'x', model: 'x', report: 'template-v1' },
   timings_s: { reading: 0.2, segmenting: 1.4 },
-  segmentation: { agreement_png: png, heart_box: [0.2, 0.2, 0.8, 0.8], dice: [0.8, 0.95, 1, 0.97, 0.85], myo_pixels: 900 },
+  segmentation: { labels_png: png, lv_pixels: 400, rv_pixels: 500, agreement_png: png, heart_box: [0.2, 0.2, 0.8, 0.8], dice: [0.8, 0.95, 1, 0.97, 0.85], myo_pixels: 900 },
   decision: {
     status: 'divergent', route: 'llm', candidates: [2, 3, 4], stage_a_image: 3, final_image: 2, llm_image: 2,
     confidence: 'medium', model: 'qwen/qwen3.8-27b', audit_notes: [],
@@ -35,8 +35,9 @@ describe('Walkthrough', () => {
   it('replays each step from the stored result, with the arbitration and audit', () => {
     render(<Walkthrough result={result} />)
     expect(screen.getByRole('heading', { name: 'Read and order the scout' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /Find the heart/ }))
-    expect(screen.getByText('900')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: /Segment the LV/ }))
+    expect(screen.getByText('LV myocardium')).toBeTruthy()
+    expect(screen.getByText('900 px')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /Check & arbitrate/ }))
     expect(screen.getByText('Tools disagree')).toBeTruthy()
     expect(screen.getByText('LLM arbitrated')).toBeTruthy()

@@ -178,6 +178,7 @@ def test_analyse_end_to_end_template():
     assert res.protocol.sign_confirmed is True and res.selection.offset_hz == -25.0  # shipped config: inverted (GT sheet)
     seg = res.segmentation
     assert seg and seg.agreement_png.startswith("data:image/png") and len(seg.dice) == 13 and seg.heart_box
+    assert seg.labels_png.startswith("data:image/png") and seg.lv_pixels > 0 and seg.myo_pixels > 0
 
 
 def test_analyse_block_raises():

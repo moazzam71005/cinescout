@@ -113,7 +113,7 @@ class FakeSegmenter:
         m = np.zeros(images[0].shape, np.uint8)
         if self.heart:
             m[myo] = 2
-            m[blood] = 3
+            m[blood] = 1
         return m
 
     def consensus_with_agreement(self, images, batched=False):

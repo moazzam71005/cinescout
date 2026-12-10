@@ -6,7 +6,7 @@ import { ScoutVisual } from './ScoutVisual'
 // Relative time per stage (measured: segmentation dominates), used only to draw the bar.
 const WEIGHT: Record<string, number> = { reading: 4, checking: 2, segmenting: 70, measuring: 10, selecting: 2, explaining: 12 }
 const DEFAULT_STAGES = [
-  ['reading', 'Reading files'], ['checking', 'Checking series'], ['segmenting', 'Finding the heart'],
+  ['reading', 'Reading files'], ['checking', 'Checking series'], ['segmenting', 'Segmenting the LV'],
   ['measuring', 'Measuring banding'], ['selecting', 'Choosing'], ['explaining', 'Writing explanation'],
 ].map(([key, label]) => ({ key, label }))
 
