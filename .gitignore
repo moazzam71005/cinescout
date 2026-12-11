@@ -15,6 +15,7 @@ core/weights/
 *.dcm
 DICOMDIR
 evals/results/*.local.json
+evals/results/*.local.pt
 evals/results/last_run.log
 # Runtime
 feedback_buffer/

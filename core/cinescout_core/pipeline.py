@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
+from pathlib import Path
 from typing import Callable, Literal, Optional
 
 import numpy as np
@@ -164,9 +166,11 @@ def _issue(i: _Issue) -> Issue:
 # ----------------------------------------------------------------------------- pipeline
 def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = lambda s: None,
             segmenter: Segmenter | None = None, use_llm: bool | None = None,
-            arbiter: LLMFn | None = None, use_arbitration: bool | None = None) -> AnalysisResult:
+            arbiter: LLMFn | None = None, use_arbitration: bool | None = None,
+            neural_scores: dict[int, float] | None = None) -> AnalysisResult:
     """use_llm: LLM report writer (default: LLM_REPORT_ENABLED). use_arbitration: LLM arbitrator
-    (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals)."""
+    (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals).
+    neural_scores: precomputed ViT+BiLSTM scores (evals); otherwise the installed ranker, if any, is run."""
     cfg = load_config()
     T: dict[str, float] = {}
     t = time.perf_counter()
@@ -220,9 +224,12 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     dec = None
     limit = cfg.get("arbitration", {}).get("reject_bfm")
     if "arbitration" in cfg:  # v0.2: tools vote -> consistency check -> gated LLM arbitration -> audit
+        if neural_scores is None and myo_found(mask):
+            neural_scores = _neural_scores(series.images, series.instance_numbers, cfg)
         sel, dec = decide(rows, sel, cfg,
                           lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands, limit),
-                          series.instance_numbers, sign_confirmed, llm=arbiter, use_llm=use_arbitration)
+                          series.instance_numbers, sign_confirmed, llm=arbiter, use_llm=use_arbitration,
+                          neural=neural_scores)
     lap("selecting")
 
     progress("explaining")
@@ -261,6 +268,27 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
         decision=DecisionOut(**dec.as_dict()) if dec else None,
         segmentation=segmentation,
     )
+
+
+def _neural_scores(images, image_numbers, cfg) -> dict[int, float] | None:
+    """Run the ViT+BiLSTM voter when it is enabled in config and its weights exist; never fail the analysis."""
+    c = cfg.get("arbitration", {}).get("voters", {}).get("neural", {})
+    weights = Path(os.environ.get("NEURAL_WEIGHTS", Path(__file__).resolve().parents[1] / "weights" / "vit_bilstm.pt"))
+    on = c.get("enabled") or os.environ.get("NEURAL_VOTER", "").lower() in ("1", "on", "true")
+    if not on or not weights.exists():
+        return None
+    try:
+        from .neural import NeuralRanker
+        global _RANKER
+        if _RANKER is None:
+            _RANKER = NeuralRanker(weights)
+        return _RANKER.score(images, image_numbers)
+    except Exception as e:  # missing transformers, download failure, bad weights -> two-tool vote
+        log.warning("Neural voter unavailable: %r", e)
+        return None
+
+
+_RANKER = None
 
 
 def _report(facts: list[Fact], sel, image_numbers, sign_confirmed, use_llm: bool, dec=None) -> Report:

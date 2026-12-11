@@ -41,6 +41,10 @@ if (Test-Path $dotenv) {
 if ($env:LLM_API_KEY) { Write-Host "LLM arbitration: ON ($(if ($env:LLM_MODEL) { $env:LLM_MODEL } else { 'qwen/qwen3.8-27b' }))" -ForegroundColor Cyan }
 else { Write-Host "LLM arbitration: off (no LLM_API_KEY) - disagreements keep the Stage-A pick" -ForegroundColor Yellow }
 
+$nw = Join-Path $root "core\weights\vit_bilstm.pt"
+if ($env:NEURAL_VOTER -in @("1", "on", "true") -and (Test-Path $nw)) { Write-Host "Neural voter (ViT+BiLSTM): ON - adds ~15-30 s per analysis" -ForegroundColor Cyan }
+else { Write-Host "Neural voter (ViT+BiLSTM): off (set NEURAL_VOTER=on in .env to enable)" }
+
 $env:DEMO_ACCESS_CODE = $Code
 Write-Host ""
 Write-Host "CineScout: http://127.0.0.1:$Port   access code: $Code   (Ctrl+C to stop)" -ForegroundColor Green

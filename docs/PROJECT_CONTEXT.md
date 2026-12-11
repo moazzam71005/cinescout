@@ -95,8 +95,9 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    This is **Stage A**. Selector v0.2 adds the research Exp 13/18 architecture on top
    (`core/cinescout_core/arbitrate.py`, config `selector_v0_2.yaml`):
    - **Tools vote:** homogeneity (Stage A pick) and the banding detector (least myocardium in a band, ties by
-     homogeneity). The Exp 17 ViT + BiLSTM ranker is a third voter slot, **disabled** in this deployment (Phase 2:
-     DINOv2-Large adds ~20–40 s per series on free CPU hosting).
+     homogeneity). The Exp 17 ViT + BiLSTM ranker (`neural.py`) is a third voter, **off by default**: switch it on
+     with `NEURAL_VOTER=on` once `core/weights/vit_bilstm.pt` exists (made by `evals/neural_loocv.py --save-final`).
+     DINOv2-Large adds ~15–50 s per analysis on a laptop CPU and ~1.2 GB of memory.
    - **Consistency check:** consensus / neighbouring images → keep Stage A, no LLM call. Disagreement, a borderline
      banded pick (> 6 %), or Stage A's "two regions tie" abstain → **LLM arbitration**.
    - **LLM arbitrator** (Groq, temperature 0): sees numbers only (votes + per-image homogeneity and banded fraction),
@@ -137,6 +138,23 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
 - Speed: ~7–11 s per analysis on a 12-thread laptop CPU (U-Net dominates). The masks match the research code
   exactly (Dice 1.0).
 - Full numbers: `evals/results/selector_v0_1.json`. Reproduce with `evals/run_eval.py` (local only).
+
+**Phase 2 check: the ViT + BiLSTM voter (Dec 2026).** Exp 17 retrained leave-one-patient-out on the product's
+reader (InstanceNumber order, same settings, 1 seed), then added as a third voter to v0.2 with LLM arbitration.
+The neural scores are fully held-out; the arbitration rules are the same as before.
+
+| | Top-1 | Within ±1 image | MAE | ≥2 images off | LLM calls |
+|---|---|---|---|---|---|
+| ViT + BiLSTM alone (LOOCV) | 4/25 | 19/25 | 27 Hz | 6 | – |
+| v0.2, 2 tools + LLM | 12/25 | 21/25 | 20 Hz | 4 | 7 |
+| v0.2, 3 tools (+ neural) + LLM | 12/25 | 22/25 | 19 Hz | 3 | 15 |
+
+- Alone the network is below the constant-image-8 prior. As a voter it changed 3 final picks (2 better, 1 worse):
+  one more case within ±1. With n = 25 that is one case, inside the noise.
+- It doubles the LLM calls, because it often disagrees with the two measurement tools.
+- The research Exp 18 figure (48 % / 92 % / 15.5 Hz) used in-sample rules and the earlier loader; it is not
+  reproduced here.
+- Files: `evals/results/neural_vit_bilstm_loocv.json`, `selector_v0_2_neural_arbitrated.json`.
 
 **How to talk about it:** v0.1 is an honest, untuned baseline with a trustworthy explanation and abstain
 behaviour. It is *not* yet better than the population prior within ±1. Improving selection accuracy is the open

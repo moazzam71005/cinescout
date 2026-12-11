@@ -9,7 +9,7 @@ llm_arbitrator.py). Differences, all toward safety:
   * the LLM sees numbers only (no images, no patient data) and may choose only among audited candidates;
   * its rationale must cite facts and pass the same verifier as the report, or the sentence is dropped;
   * without an API key, or on any error/audit failure, the deterministic Stage-A (v0.1) result stands.
-The Exp 17 ViT+BiLSTM ranker is a voter slot in config; it is disabled in this deployment.
+The Exp 17 ViT+BiLSTM ranker (neural.py) votes when scores are supplied, i.e. when its weights are installed.
 """
 from __future__ import annotations
 
@@ -62,12 +62,16 @@ class Decision:
 
 
 # ----------------------------------------------------------------------------- votes + consistency
-def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict) -> list[Vote]:
+def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict,
+               neural: Optional[dict[int, float]] = None) -> list[Vote]:
+    """neural: per-image scores from the ViT+BiLSTM ranker; supplying them switches its vote on."""
     vc = cfg["arbitration"]["voters"]
     valid = [r for r in rows if r.homogeneity is not None]
     votes = []
     for key in ("homogeneity", "banding", "neural"):
-        c = vc.get(key, {"enabled": False, "label": key})
+        c = dict(vc.get(key, {"enabled": False, "label": key}))
+        if key == "neural" and neural:
+            c["enabled"] = True
         img, note = None, ""
         if c["enabled"] and valid:
             if key == "homogeneity":
@@ -76,6 +80,9 @@ def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict) -> list[Vote
                 lo = min(r.banded_fraction for r in valid)
                 tied = [r for r in valid if abs(r.banded_fraction - lo) < 1e-4]
                 img = max(tied, key=lambda r: (r.homogeneity, -abs(r.offset_hz))).image_no
+            elif neural:
+                img = max(neural, key=neural.get)
+                note = f"score {neural[img]:.2f} (softmax over the series)"
             else:
                 note = "Neural ranker weights are not loaded."
         elif not c["enabled"]:
@@ -208,8 +215,9 @@ def audit(raw: str, candidates: list[int], rows: list[ImageMetrics], facts: list
 def decide(rows: list[ImageMetrics], sel: Selection, cfg: dict,
            evidence_fn: Callable[[list[Vote], list[int]], list[Fact]],
            image_numbers: list[int], sign_confirmed: bool,
-           llm: Optional[LLMFn] = None, use_llm: Optional[bool] = None) -> tuple[Selection, Decision]:
-    votes = cast_votes(rows, sel, cfg)
+           llm: Optional[LLMFn] = None, use_llm: Optional[bool] = None,
+           neural: Optional[dict[int, float]] = None) -> tuple[Selection, Decision]:
+    votes = cast_votes(rows, sel, cfg, neural)
     status = consistency(rows, sel, votes, cfg)
     dec = Decision(status=status, route="deterministic", votes=votes, stage_a_image=sel.image_no,
                    final_image=None if sel.abstain else sel.image_no,

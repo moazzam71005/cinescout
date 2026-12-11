@@ -1,0 +1,310 @@
+{
+ "method": "Exp 17 DINOv2-L + physics + BiLSTM (ListNet), leave-one-patient-out, product reader",
+ "n": 25,
+ "seeds_averaged": 1,
+ "train": {
+  "epochs": 45,
+  "lr": 0.0008,
+  "weight_decay": 0.001,
+  "sigma": 1.2,
+  "dropout": 0.2,
+  "hidden": 128,
+  "layers": 2
+ },
+ "top1": 4,
+ "top1_ci95": [
+  0.064,
+  0.347
+ ],
+ "pm1": 19,
+ "pm1_ci95": [
+  0.566,
+  0.885
+ ],
+ "top3": 20,
+ "mae_hz": 27.0,
+ "const8": {
+  "top1": 7,
+  "pm1": 21
+ },
+ "dinov2_cpu_s_per_series": null,
+ "loocv_train_s": 621.7,
+ "machine": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+ "cases": [
+  {
+   "case": "P01",
+   "gt": 7,
+   "pred": 6,
+   "top3": [
+    6,
+    7,
+    5
+   ],
+   "confidence": 0.349
+  },
+  {
+   "case": "P02",
+   "gt": 7,
+   "pred": 8,
+   "top3": [
+    8,
+    7,
+    9
+   ],
+   "confidence": 0.303
+  },
+  {
+   "case": "P03",
+   "gt": 6,
+   "pred": 7,
+   "top3": [
+    7,
+    6,
+    8
+   ],
+   "confidence": 0.336
+  },
+  {
+   "case": "P04",
+   "gt": 7,
+   "pred": 7,
+   "top3": [
+    7,
+    6,
+    8
+   ],
+   "confidence": 0.265
+  },
+  {
+   "case": "P05",
+   "gt": 4,
+   "pred": 6,
+   "top3": [
+    6,
+    7,
+    5
+   ],
+   "confidence": 0.277
+  },
+  {
+   "case": "P06",
+   "gt": 9,
+   "pred": 8,
+   "top3": [
+    8,
+    9,
+    7
+   ],
+   "confidence": 0.3
+  },
+  {
+   "case": "P07",
+   "gt": 9,
+   "pred": 8,
+   "top3": [
+    8,
+    7,
+    9
+   ],
+   "confidence": 0.303
+  },
+  {
+   "case": "P08",
+   "gt": 8,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    7
+   ],
+   "confidence": 0.299
+  },
+  {
+   "case": "P09",
+   "gt": 9,
+   "pred": 8,
+   "top3": [
+    8,
+    9,
+    10
+   ],
+   "confidence": 0.269
+  },
+  {
+   "case": "P10",
+   "gt": 8,
+   "pred": 7,
+   "top3": [
+    7,
+    8,
+    6
+   ],
+   "confidence": 0.307
+  },
+  {
+   "case": "P11",
+   "gt": 7,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.328
+  },
+  {
+   "case": "P12",
+   "gt": 8,
+   "pred": 7,
+   "top3": [
+    7,
+    8,
+    6
+   ],
+   "confidence": 0.309
+  },
+  {
+   "case": "P13",
+   "gt": 11,
+   "pred": 9,
+   "top3": [
+    9,
+    10,
+    8
+   ],
+   "confidence": 0.329
+  },
+  {
+   "case": "P14",
+   "gt": 7,
+   "pred": 8,
+   "top3": [
+    8,
+    7,
+    9
+   ],
+   "confidence": 0.311
+  },
+  {
+   "case": "P15",
+   "gt": 9,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.245
+  },
+  {
+   "case": "P16",
+   "gt": 10,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.305
+  },
+  {
+   "case": "P17",
+   "gt": 9,
+   "pred": 8,
+   "top3": [
+    8,
+    9,
+    7
+   ],
+   "confidence": 0.3
+  },
+  {
+   "case": "P18",
+   "gt": 8,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.329
+  },
+  {
+   "case": "P19",
+   "gt": 7,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.318
+  },
+  {
+   "case": "P20",
+   "gt": 9,
+   "pred": 7,
+   "top3": [
+    7,
+    8,
+    9
+   ],
+   "confidence": 0.295
+  },
+  {
+   "case": "P21",
+   "gt": 8,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.302
+  },
+  {
+   "case": "P22",
+   "gt": 7,
+   "pred": 8,
+   "top3": [
+    8,
+    7,
+    9
+   ],
+   "confidence": 0.287
+  },
+  {
+   "case": "P23",
+   "gt": 9,
+   "pred": 9,
+   "top3": [
+    9,
+    8,
+    10
+   ],
+   "confidence": 0.309
+  },
+  {
+   "case": "P24",
+   "gt": 8,
+   "pred": 8,
+   "top3": [
+    8,
+    9,
+    7
+   ],
+   "confidence": 0.319
+  },
+  {
+   "case": "P25",
+   "gt": 8,
+   "pred": 6,
+   "top3": [
+    6,
+    7,
+    5
+   ],
+   "confidence": 0.305
+  }
+ ]
+}

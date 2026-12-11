@@ -112,3 +112,26 @@ def test_rationale_citing_limit_and_ranking_facts_passes():
             f"Every candidate stays under the 8% banding limit [{lim['id']}]."]})
     _, sel, dec = run(DIVERGENT, llm=llm)
     assert dec.route == "llm" and len(dec.rationale) == 2 and not dec.audit_notes
+
+
+def test_neural_scores_add_a_third_vote_that_can_trigger_arbitration():
+    sel = select(CONSENSUS, CFG)
+    agree = {i: (0.5 if i == 8 else 0.04) for i in range(1, 14)}
+    v = {x.key: x for x in cast_votes(CONSENSUS, sel, CFG, agree)}
+    assert v["neural"].enabled and v["neural"].image_no == 8
+    assert consistency(CONSENSUS, sel, list(v.values()), CFG) == "consensus"
+    far = {i: (0.5 if i == 11 else 0.04) for i in range(1, 14)}
+    votes = cast_votes(CONSENSUS, sel, CFG, far)
+    assert consistency(CONSENSUS, sel, votes, CFG) == "divergent"   # neural disagrees by 3 images
+    _, dec = decide(CONSENSUS, sel, CFG, lambda v, c: build_evidence(CONSENSUS, True, [], v, c, 0.08),
+                    list(range(1, 14)), True, llm=picker(8), use_llm=True, neural=far)
+    assert dec.route == "llm" and dec.final_image == 8
+
+
+def test_bilstm_ranker_shapes_and_training_step():
+    import torch
+    from cinescout_core import neural
+    x = [torch.randn(13, neural.FEAT_DIM) for _ in range(3)]
+    m = neural.train(x, [6, 7, 5], epochs=2)
+    s = neural.scores(m, x[0], list(range(1, 14)))
+    assert list(s) == list(range(1, 14)) and abs(sum(s.values()) - 1) < 1e-3

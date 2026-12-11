@@ -79,10 +79,13 @@ def main():
     ap.add_argument("--llm", action="store_true", help="try the LLM writer (needs LLM_API_KEY etc.); D20 gate = verifier pass rate")
     ap.add_argument("--arbitrate", action="store_true",
                     help="v0.2: call the LLM arbitrator on disagreements (needs LLM_API_KEY); off = Stage-A fallback")
+    ap.add_argument("--neural-scores", default=None,
+                    help="held-out ViT+BiLSTM scores from neural_loocv.py (adds the neural voter, out-of-sample)")
     ap.add_argument("--out", default=None, help="default: evals/results/<selector>.json")
     args = ap.parse_args()
 
     gt = load_gt(args.gt)
+    neural_held = json.loads(Path(args.neural_scores).read_text()) if args.neural_scores else {}
     folders = sorted(p for p in Path(args.data).iterdir() if p.is_dir() and p.name not in EXCLUDE)
     seg = Segmenter.shared()
     cfg = load_config()
@@ -92,7 +95,8 @@ def main():
         code = f"P{k:02d}"
         mapping[code] = folder.name
         t0 = time.perf_counter()
-        res = analyse(files_of(folder), segmenter=seg, use_llm=args.llm, use_arbitration=args.arbitrate)
+        res = analyse(files_of(folder), segmenter=seg, use_llm=args.llm, use_arbitration=args.arbitrate,
+                       neural_scores={int(k): v for k, v in neural_held[folder.name].items()} if neural_held else None)
         dt = time.perf_counter() - t0
         s = res.selection
         pred = s.image_no
@@ -132,7 +136,7 @@ def main():
     scored = cases
     if args.out is None:
         args.out = str(ROOT / "evals" / "results" / f"selector_v{cfg['version'].rsplit('.', 1)[0].replace('.', '_')}"
-                       f"{'_arbitrated' if args.arbitrate else ''}.json")
+                       f"{'_neural' if neural_held else ''}{'_arbitrated' if args.arbitrate else ''}.json")
     arb = [c for c in cases if c.get("status") in ("divergent", "borderline")]
     out = {
         "selector": f"{cfg['method']}-v{cfg['version']}", "config_hash": cfg["hash"],

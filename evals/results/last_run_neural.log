@@ -1,0 +1,59 @@
+P01 gt= 7 neural= 6 ±1
+P02 gt= 7 neural= 8 ±1
+P03 gt= 6 neural= 7 ±1
+P04 gt= 7 neural= 7 exact
+P05 gt= 4 neural= 6 miss
+P06 gt= 9 neural= 8 ±1
+P07 gt= 9 neural= 8 ±1
+P08 gt= 8 neural= 9 ±1
+P09 gt= 9 neural= 8 ±1
+P10 gt= 8 neural= 7 ±1
+P11 gt= 7 neural= 9 miss
+P12 gt= 8 neural= 7 ±1
+P13 gt=11 neural= 9 miss
+P14 gt= 7 neural= 8 ±1
+P15 gt= 9 neural= 9 exact
+P16 gt=10 neural= 9 ±1
+P17 gt= 9 neural= 8 ±1
+P18 gt= 8 neural= 9 ±1
+P19 gt= 7 neural= 9 miss
+P20 gt= 9 neural= 7 miss
+P21 gt= 8 neural= 9 ±1
+P22 gt= 7 neural= 8 ±1
+P23 gt= 9 neural= 9 exact
+P24 gt= 8 neural= 8 exact
+P25 gt= 8 neural= 6 miss
+{
+ "method": "Exp 17 DINOv2-L + physics + BiLSTM (ListNet), leave-one-patient-out, product reader",
+ "n": 25,
+ "seeds_averaged": 1,
+ "train": {
+  "epochs": 45,
+  "lr": 0.0008,
+  "weight_decay": 0.001,
+  "sigma": 1.2,
+  "dropout": 0.2,
+  "hidden": 128,
+  "layers": 2
+ },
+ "top1": 4,
+ "top1_ci95": [
+  0.064,
+  0.347
+ ],
+ "pm1": 19,
+ "pm1_ci95": [
+  0.566,
+  0.885
+ ],
+ "top3": 20,
+ "mae_hz": 27.0,
+ "const8": {
+  "top1": 7,
+  "pm1": 21
+ },
+ "dinov2_cpu_s_per_series": null,
+ "loocv_train_s": 621.7,
+ "machine": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel"
+}
+saved final model (trained on all patients) to core/weights/vit_bilstm.pt
