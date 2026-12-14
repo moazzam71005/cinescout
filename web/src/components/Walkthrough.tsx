@@ -314,13 +314,14 @@ function Lede({ title, children }: { title: string; children: React.ReactNode })
 function ReadPanel({ result }: { result: AnalysisResult }) {
   const rows = result.images
   const p = result.protocol
+  const first = p.sign_convention === 'inverted' ? -p.min_hz : p.min_hz
   const missing = result.facts.find((f) => f.kind === 'missing')?.value
   const gaps = Array.isArray(missing) && missing.length > 0 ? missing.join(', ') : null
   return (
     <>
       <Lede title="Read and order the scout">
         The DICOM files were read in memory and stripped of patient details. Images are ordered by instance number and
-        each one is given its frequency offset from the protocol: {p.min_hz} Hz start, {p.step_hz} Hz steps.
+        each one is given its frequency offset from the protocol: image 1 is {fmtHz(first)}, then {p.step_hz} Hz steps.
       </Lede>
       <dl className="kv walk-kv">
         <dt>Series</dt><dd>{result.series_label || '—'}</dd>

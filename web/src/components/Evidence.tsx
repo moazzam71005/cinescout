@@ -9,6 +9,7 @@ type Tab = (typeof TABS)[number]
 export function Evidence({ result, highlight }: { result: AnalysisResult; highlight: number[] }) {
   const [tab, setTab] = useState<Tab>('metrics')
   const sel = result.selection
+  const mapVotes = result.decision?.votes.some((v) => v.key === 'nullmap' && v.enabled)
   const labels: Record<Tab, string> = {
     metrics: 'Measurements', nullmap: 'Band-null map', checks: `Checks (${result.issues.length})`, versions: 'Versions',
   }
@@ -52,8 +53,10 @@ export function Evidence({ result, highlight }: { result: AnalysisResult; highli
               </tbody>
             </table>
             <p className="caption">
-              ✓ = acceptable window. Selector: highest homogeneity (1 − coefficient of variation over the heart muscle).
-              Offsets use the image-number convention{result.protocol.sign_confirmed ? '' : '; the scanner sign is unconfirmed'}.
+              ✓ = acceptable window. Homogeneity = 1 − coefficient of variation over the heart muscle.{' '}
+              {result.protocol.sign_confirmed
+                ? 'Offsets are scanner values.'
+                : 'Offsets follow the image order; the scanner sign is unconfirmed.'}
             </p>
           </div>
         )}
@@ -67,7 +70,8 @@ export function Evidence({ result, highlight }: { result: AnalysisResult; highli
               <div className="axis caption num map"><span>−150 Hz</span><span>0</span><span>+150 Hz</span></div>
               <p className="caption" style={{ maxWidth: '38rem' }}>
                 For every pixel, the offset at which it is darkest (where a dark band passes through it). Pixels near the
-                recommended offset's colour would be banded at that offset. Shown as evidence only; the selector does not use it.
+                recommended offset's colour would be banded at that offset.{' '}
+                {mapVotes ? 'One of the voting tools uses it.' : 'Shown as evidence only; no voting tool uses it.'}
               </p>
             </div>
           ) : <p className="muted">Not available: the heart muscle wasn't found.</p>

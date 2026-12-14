@@ -9,7 +9,7 @@ const METHOD = [
   ['Read', 'DICOM files are de-identified on arrival and ordered by instance number, so a missing image is reported, not skipped.'],
   ['Segment', 'A cardiac U-Net outlines the left-ventricular myocardium on each offset; the outlines are combined by majority vote.'],
   ['Measure', 'Homogeneity (1 − coefficient of variation), dark-band coverage and trough depth are computed inside that outline.'],
-  ['Select', 'The most homogeneous image is proposed, with the neighbouring images that are nearly as good. No tuned parameters.'],
+  ['Select', 'Two measurement tools each name an image. When they agree, the most homogeneous one is proposed; when they disagree, a language model sees the numbers only and picks between audited candidates.'],
   ['Explain', 'A short report cites each measurement it uses; sentences that do not match the numbers are removed before display.'],
 ]
 
