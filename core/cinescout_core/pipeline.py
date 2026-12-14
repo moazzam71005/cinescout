@@ -170,7 +170,8 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
             neural_scores: dict[int, float] | None = None) -> AnalysisResult:
     """use_llm: LLM report writer (default: LLM_REPORT_ENABLED). use_arbitration: LLM arbitrator
     (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals).
-    neural_scores: precomputed ViT+BiLSTM scores (evals); otherwise the installed ranker, if any, is run."""
+    neural_scores: precomputed ViT+BiLSTM scores (evals); {} = no neural vote; None = run the installed
+    ranker if it is switched on."""
     cfg = load_config()
     T: dict[str, float] = {}
     t = time.perf_counter()

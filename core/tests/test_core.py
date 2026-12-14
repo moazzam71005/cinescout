@@ -250,3 +250,14 @@ def test_segmentation_block_reports_agreement_and_crop():
     box = heart_box(cons)
     assert box is not None and 0 <= box[0] < 0.25 and box[2] > 0.5 - 1e-6
     assert heart_box(np.zeros_like(cons)) is None
+
+
+def test_empty_neural_scores_never_run_the_installed_ranker(monkeypatch):
+    """Evaluations pass {} so a NEURAL_VOTER=on in .env can't add a model trained on the evaluated patients."""
+    from cinescout_core import pipeline
+
+    def boom(*a):
+        raise AssertionError("installed ranker must not run")
+    monkeypatch.setattr(pipeline, "_neural_scores", boom)
+    res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False, neural_scores={})
+    assert "neural" not in {v.key for v in res.decision.votes if v.enabled}

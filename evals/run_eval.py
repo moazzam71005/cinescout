@@ -96,7 +96,9 @@ def main():
         mapping[code] = folder.name
         t0 = time.perf_counter()
         res = analyse(files_of(folder), segmenter=seg, use_llm=args.llm, use_arbitration=args.arbitrate,
-                       neural_scores={int(k): v for k, v in neural_held[folder.name].items()} if neural_held else None)
+                       # {} (not None) = never fall back to the installed ranker: its weights were trained on
+                       # these very patients, so NEURAL_VOTER=on in .env would leak the answers into the result
+                       neural_scores={int(k): v for k, v in neural_held.get(folder.name, {}).items()})
         dt = time.perf_counter() - t0
         s = res.selection
         pred = s.image_no
