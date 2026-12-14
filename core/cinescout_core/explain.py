@@ -43,7 +43,8 @@ def pct(x: float) -> str:
     return f"{x * 100:.1f}%"
 
 
-SHORT = {"homogeneity": "the homogeneity measure", "banding": "the banding detector", "neural": "the neural ranker"}
+SHORT = {"homogeneity": "the homogeneity measure", "banding": "the banding detector",
+         "nullmap": "the band-null distance", "neural": "the neural ranker"}
 
 
 def build_evidence(rows: list[ImageMetrics], sign_confirmed: bool, missing: list[int],

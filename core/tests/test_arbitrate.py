@@ -135,3 +135,14 @@ def test_bilstm_ranker_shapes_and_training_step():
     m = neural.train(x, [6, 7, 5], epochs=2)
     s = neural.scores(m, x[0], list(range(1, 14)))
     assert list(s) == list(range(1, 14)) and abs(sum(s.values()) - 1) < 1e-3
+
+
+def test_nullmap_voter_picks_largest_null_distance_and_is_off_in_shipped_config():
+    from dataclasses import replace
+    from cinescout_core.select import CONFIG_DIR
+    r = [replace(x, null_distance_hz={6: 75.0, 7: 100.0, 8: 100.0}.get(x.image_no, 25.0)) for x in CONSENSUS]
+    sel = select(r, CFG)
+    assert "nullmap" not in {v.key for v in cast_votes(r, sel, CFG)}   # not even listed as a disabled tool
+    exp = load_config(CONFIG_DIR / "selector_v0_2_nullmap.yaml")
+    v = {x.key: x for x in cast_votes(r, sel, exp)}
+    assert v["nullmap"].enabled and v["nullmap"].image_no == 8   # tie 7/8 at 100 Hz -> higher homogeneity

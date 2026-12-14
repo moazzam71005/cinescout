@@ -68,8 +68,10 @@ def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict,
     vc = cfg["arbitration"]["voters"]
     valid = [r for r in rows if r.homogeneity is not None]
     votes = []
-    for key in ("homogeneity", "banding", "neural"):
-        c = dict(vc.get(key, {"enabled": False, "label": key}))
+    for key in ("homogeneity", "banding", "nullmap", "neural"):
+        if key not in vc:   # not part of this selector version: don't list it at all
+            continue
+        c = dict(vc[key])
         if key == "neural" and neural:
             c["enabled"] = True
         img, note = None, ""
@@ -80,6 +82,14 @@ def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict,
                 lo = min(r.banded_fraction for r in valid)
                 tied = [r for r in valid if abs(r.banded_fraction - lo) < 1e-4]
                 img = max(tied, key=lambda r: (r.homogeneity, -abs(r.offset_hz))).image_no
+            elif key == "nullmap":
+                # Band-null voter (pre-specified, untuned): the offset whose heart muscle is furthest from the
+                # offsets at which its pixels go dark; ties -> higher homogeneity, then nearer the centre.
+                nd = [r for r in valid if r.null_distance_hz is not None]
+                if nd:
+                    img = max(nd, key=lambda r: (r.null_distance_hz, r.homogeneity, -abs(r.offset_hz))).image_no
+                else:
+                    note = "No band-null distances were measured."
             elif neural:
                 img = max(neural, key=neural.get)
                 note = f"score {neural[img]:.2f} (softmax over the series)"
