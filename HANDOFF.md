@@ -28,25 +28,25 @@ They are your only honest proof that the tool works on unseen patients, and your
 
 ## Step 3 — Get permission before putting it online
 
-Ask your supervisor: *"May we host the tool online (Hugging Face) and upload anonymised series to it?"*
+Ask your supervisor: *"May we host the tool online and upload anonymised series to it?"*
 Until they say yes, only use the app on this laptop.
 
-## Step 4 — Put the code on GitHub (15 minutes)
+## Step 4 — Put the code on GitHub · ✅ done
 
-1. On **github.com** click **New repository**, name it `cinescout`, choose **Private**, and create it
-   (don't add a README).
-2. Copy the repository address it shows (like `https://github.com/yourname/cinescout.git`).
-3. Tell me the address and I will push the code, or run this yourself in `E:\cinescout`:
-   ```
-   git remote add origin https://github.com/yourname/cinescout.git
-   git push -u origin main
-   ```
+The repository is https://github.com/moazzam71005/cinescout. To send new commits, run `git push origin main` in
+`E:\cinescout`.
 
 ## Step 5 — Put the app online (after step 3 says yes)
 
-1. Make a free account on **https://huggingface.co**.
-2. Tell me when it exists. I'll walk you through the three clicks to create the private model storage and the
-   "Space" (the hosting page), and which settings to paste in. The details are in section "Reference" below.
+The app needs a server that can run Docker. Hugging Face Docker Spaces now need a paid plan (checked Dec 2026), so
+the choices are:
+
+- **For a demo:** run the app on this laptop and share it through a temporary tunnel (for example Cloudflare Tunnel).
+  Free, but the laptop must stay on.
+- **For a longer trial:** a small cloud server paid with student credit, or a SEECS machine.
+- **Paid Hugging Face Space:** the repository is already set up for it; see "Reference" below.
+
+Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 
 ## Step 6 — Small things
 
@@ -60,8 +60,9 @@ Until they say yes, only use the app on this laptop.
 - [x] Sign convention: taken from the doctor's sheet — the scanner value is −1 × the image-number Hz.
 - [x] Agentic selector v0.2 (the research Exp 13/18 design): tools vote → consistency check →
       LLM arbitration only when they disagree → audit → fallback. Works without a key (falls back to Stage A).
-- [x] The ViT + BiLSTM ranker (Exp 17) has its own slot in the design and in the app, shown as "off"
-      (Phase 2 — it's slower on free hosting; see `docs/PROJECT_CONTEXT.md`).
+- [x] The ViT + BiLSTM ranker (Exp 17) was tested as a third voter on held-out patients: 12/25 exact, 22/25 within
+      one image, 19 Hz. That is one case more than without it, and it is much slower, so it is off by default.
+- [x] The band-null map was tested as a third voter: 12/25, 19/25, 24 Hz. Worse, so it is not used for voting.
 
 ## What to say at the defense (honest limits)
 
@@ -72,12 +73,13 @@ Until they say yes, only use the app on this laptop.
   no "review manually" left (was 2)**. The LLM changed 3 decisions: 2 better, 1 worse. Within one image now *equals*
   the always-image-8 guess (84 %); exact match and average error beat it (28 %, 25 Hz).
 - In research, Exp 18 (ViT + BiLSTM + LLM arbitration) reached 92 % within one image; the LLM changed 5 decisions
-  (4 better, 0 worse). Few cases → promising, not proof.
+  (4 better, 0 worse). Its rules were set on the same patients, and the result did not repeat on held-out ones in
+  this app (see above). Quote the held-out numbers.
 - All 25 cases were used during development; there is no unseen test set until Step 2.
 
 ---
 
-## Reference (technical details for steps 4–5)
+## Reference (technical details for a paid Hugging Face Space)
 
 - **Weights**: upload `core/weights/Unet_LVSA_best.pkl` (107 MB) to a *private* Hugging Face model repo
   (e.g. `<you>/cinescout-unet`).

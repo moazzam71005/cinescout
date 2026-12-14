@@ -28,7 +28,8 @@ browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker 
    │ poll GET /api/analyses/{id} every 1 s           validate (series, order by InstanceNumber, protocol)
    │ {stage, issues, result}                         LVSA U-Net consensus mask (13 images, majority vote)
    └──────────────────────────────────────────────── measure: homogeneity, banded fraction, band-null map
-                                                     select (frozen v0.1) → pick, window, abstain
+                                                     select v0.1 (Stage A) → pick, window, abstain
+                                                     tools vote → agree: keep it · disagree: LLM picks, audited
                                                      FactSheet → template report (+ optional LLM) → verifier
                                                      render PNGs → done (kept ≤30 min, ≤50 results)
 ```
@@ -36,13 +37,26 @@ browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker 
 | Path | What |
 |---|---|
 | `core/cinescout_core/` | the pipeline package — `analyse(files)` in `pipeline.py` is the only public entry |
-| `core/cinescout_core/config/selector_v0_1.yaml` | frozen selector constants, protocol and sign convention |
+| `core/cinescout_core/config/selector_v0_2.yaml` | current selector: constants, protocol, sign convention, voting tools (`selector_v0_1.yaml` = Stage A alone) |
 | `api/cinescout_api/` | FastAPI: async jobs, feedback, health, access code, serves the web app |
 | `web/` | React + Vite + TypeScript UI (types generated from `api/openapi.json`) |
 | `evals/run_eval.py` | local 25-patient evaluation (never in CI); results in `evals/results/` |
 | `HANDOFF.md` | what still needs a person (accounts, doctor questions, deploy) |
 
-### Selector v0.1 (frozen, parameter-free)
+### Selector v0.2 (current)
+
+Stage A (below) proposes an image. Two measurement tools then vote: homogeneity and a banding detector. If they name
+the same or neighbouring images, Stage A stands and no LLM is called. If they disagree, or the pick has borderline
+banding, an LLM sees the numbers only (no images, no patient data) and picks among images with ≤ 8 % banding. Its
+choice and reasons are audited; on any failure, or without an API key, Stage A stands.
+
+**Development-set result (25 patients, `evals/results/selector_v0_2_arbitrated.json`):** exact 12/25 (48 %), within
+±1 image 21/25 (84 %), MAE 20 Hz; 7 cases went to the LLM. Always choosing image 8 gives 7/25, 21/25 and 25 Hz, so
+v0.2 equals that guess within ±1 and is better on exact picks and average error. Two more voters were tried and are
+not used by default, a ViT + BiLSTM ranker and a band-null map: see
+[docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), section 7.
+
+### Stage A = selector v0.1 (frozen, parameter-free)
 
 Pick = the image with the highest myocardial homogeneity (1 − coefficient of variation inside the consensus
 myocardium). Window = contiguous neighbours within 5 % of the best. Abstain if no myocardium, if two separate
@@ -68,8 +82,9 @@ research implementation exactly (myocardium Dice 1.0 on all 25).
 ### Safety properties
 - Images are ordered by `InstanceNumber`, never filename (a missing image leaves a gap instead of shifting all labels).
 - PHI is removed in memory before any stage reads the data; uploads live in a per-job temp dir deleted after the job.
-- The scanner sign convention is **unconfirmed** until the doctor answers; the UI leads with the image number and the
-  verifier rejects any sentence telling the user to enter a Hz value.
+- Offsets are shown as scanner values, following the expert's sheet (image 1 = +150 Hz, image 13 = −150 Hz); the image
+  number is always shown too. If `sign_convention` is set back to `UNCONFIRMED`, the UI says so and the verifier
+  rejects any sentence telling the user to enter a Hz value.
 - The report shown is the deterministic template unless the LLM is explicitly enabled *and* its text passes the verifier.
 
 ## Run locally
@@ -77,7 +92,7 @@ research implementation exactly (myocardium Dice 1.0 on all 25).
 **Windows, one command** (first run creates the environment and builds the web app):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scriptsun-local.ps1      # then open http://127.0.0.1:8000, code: demo
+powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1      # then open http://127.0.0.1:8000, code: demo
 ```
 
 Manual steps (any OS). Requirements: Python 3.11+, Node 20+, the U-Net weights file `Unet_LVSA_best.pkl` (not in git).
@@ -115,6 +130,10 @@ After changing API models: `python api/export_openapi.py && cd web && npm run ge
 | `FEEDBACK_REPO` | — | private HF **dataset** repo for feedback records; local JSONL buffer otherwise |
 | `LLM_REPORT_ENABLED` | `false` | try the LLM writer (falls back to the template on any failure) |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Groq defaults | OpenAI-compatible endpoint |
+| `LLM_ARBITRATION_ENABLED` | `true` | let the LLM decide when the tools disagree (needs `LLM_API_KEY`) |
+| `LLM_MAX_RETRY_WAIT_S` | 10 | longest wait on a rate limit before Stage A stands |
+| `SELECTOR_CONFIG` | `selector_v0_2.yaml` | selector file in `core/cinescout_core/config/` |
+| `NEURAL_VOTER`, `NEURAL_WEIGHTS` | off, `core/weights/vit_bilstm.pt` | ViT + BiLSTM third voter; needs `pip install transformers` and adds ~15–50 s per analysis |
 | `QUEUE_MAX_WAITING`, `MAX_RESULTS`, `RESULT_TTL_S` | 3, 50, 1800 | job queue bounds |
 | `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | 60, 40 | upload limits |
 

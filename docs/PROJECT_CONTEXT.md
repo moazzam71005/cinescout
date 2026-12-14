@@ -186,7 +186,7 @@ research question (below).
 |---|---|---|
 | D3 | Small core: 8 modules, `analyse()` is the only public entry | Keep the product simple and testable |
 | D4 | Async jobs + polling (`POST` → id, `GET` → stage/result) | U-Net takes several seconds to tens of seconds on CPU |
-| D6 | Host on a Hugging Face Space (Docker, CPU); fallback SEECS VM / paid tier | Free/cheap, one Docker image |
+| D6 | Host as one Docker image. Planned on a Hugging Face Space; Docker Spaces now need a paid plan (Dec 2026), so: laptop + tunnel for demos, SEECS VM or student cloud credit for longer | Cheap, one Docker image |
 | D7 | The server owns all user-facing text; TS types are generated from OpenAPI | One contract, no drift |
 | D8 | Skip junk files; decode compressed DICOM; block unsupported compression with a clear message | Real-world folders are messy |
 | D9 | Evaluate explanations on all 25 cases (verifier pass rate) | Measure report quality, not assume it |
@@ -216,7 +216,7 @@ Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledge
   complementary (an oracle over them gets 22/25).
 - **"Suggest other scanner adjustments"** (doctor's request): when every offset is poor, suggest re-shimming or a
   different sweep range. Blocked on the doctor's labels.
-- **Deployment:** see HANDOFF.md (GitHub, HF Space, secrets, ethics sign-off).
+- **Deployment:** see HANDOFF.md (hosting choices, secrets, ethics sign-off).
 
 ## 10. Related work to cite
 
