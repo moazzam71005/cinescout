@@ -1,0 +1,107 @@
+P01 gt= 7 pred=6 win=[4, 5, 6, 7, 8] abstain=False 8.9s
+LLM arbitration call failed: HTTPStatusError("Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429")
+P02 gt= 7 pred=1 win=[1] abstain=True 14.1s
+P03 gt= 6 pred=6 win=[4, 5, 6, 7, 8] abstain=False 9.7s
+P04 gt= 7 pred=6 win=[6, 7, 8] abstain=False 13.8s
+LLM arbitration call failed: HTTPStatusError("Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429")
+P05 gt= 4 pred=4 win=[4] abstain=False 10.9s
+P06 gt= 9 pred=9 win=[8, 9, 10] abstain=False 8.3s
+LLM arbitration call failed: HTTPStatusError("Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429")
+P07 gt= 9 pred=4 win=[4] abstain=False 11.9s
+P08 gt= 8 pred=9 win=[9] abstain=False 11.4s
+P09 gt= 9 pred=9 win=[9, 10] abstain=False 10.9s
+P10 gt= 8 pred=8 win=[8] abstain=False 17.1s
+P11 gt= 7 pred=7 win=[6, 7] abstain=False 18.1s
+P12 gt= 8 pred=7 win=[7] abstain=False 22.4s
+P13 gt=11 pred=11 win=[10, 11] abstain=False 20.0s
+P14 gt= 7 pred=5 win=[4, 5] abstain=False 18.4s
+LLM arbitration call failed: HTTPStatusError("Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429")
+P15 gt= 9 pred=9 win=[7, 8, 9, 10] abstain=False 17.1s
+P16 gt=10 pred=10 win=[8, 9, 10] abstain=False 16.3s
+P17 gt= 9 pred=6 win=[6] abstain=False 20.9s
+P18 gt= 8 pred=9 win=[9] abstain=False 14.7s
+P19 gt= 7 pred=7 win=[7, 8] abstain=False 20.6s
+P20 gt= 9 pred=8 win=[7, 8, 9] abstain=False 15.0s
+P21 gt= 8 pred=11 win=[10, 11, 12] abstain=False 16.2s
+P22 gt= 7 pred=7 win=[6, 7, 8] abstain=False 13.0s
+P23 gt= 9 pred=7 win=[7, 8] abstain=False 10.4s
+P24 gt= 8 pred=9 win=[9] abstain=False 11.1s
+LLM arbitration call failed: HTTPStatusError("Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429")
+P25 gt= 8 pred=8 win=[8] abstain=False 13.3s
+{
+ "selector_all": {
+  "n": 25,
+  "top1": 12,
+  "top1_rate": 0.48,
+  "top1_wilson95": [
+   0.3,
+   0.665
+  ],
+  "pm1": 19,
+  "pm1_rate": 0.76,
+  "pm1_wilson95": [
+   0.566,
+   0.885
+  ],
+  "mae_hz": 28,
+  "severe_misses_ge_3_steps": 4
+ },
+ "baseline_constant_image8": {
+  "n": 25,
+  "top1": 7,
+  "top1_rate": 0.28,
+  "top1_wilson95": [
+   0.143,
+   0.476
+  ],
+  "pm1": 21,
+  "pm1_rate": 0.84,
+  "pm1_wilson95": [
+   0.653,
+   0.936
+  ],
+  "mae_hz": 25,
+  "severe_misses_ge_3_steps": 2
+ },
+ "gt_in_window": 15,
+ "abstained": 1,
+ "latency_s": {
+  "median": 14.1,
+  "max": 22.4
+ },
+ "arbitration_v0_2": {
+  "status_counts": {
+   "consensus": 7,
+   "plateau": 10,
+   "borderline": 2,
+   "divergent": 6,
+   "single": 0,
+   "none": 0
+  },
+  "routed_to_arbitration": 8,
+  "gt_in_candidates": 6,
+  "stage_a_top1_on_routed": 3,
+  "llm_accepted": 3,
+  "llm_rejected_or_error": 5,
+  "improved": 0,
+  "worse": 1,
+  "same": 2,
+  "stage_a_all": {
+   "n": 25,
+   "top1": 12,
+   "top1_rate": 0.48,
+   "top1_wilson95": [
+    0.3,
+    0.665
+   ],
+   "pm1": 20,
+   "pm1_rate": 0.8,
+   "pm1_wilson95": [
+    0.609,
+    0.911
+   ],
+   "mae_hz": 26,
+   "severe_misses_ge_3_steps": 3
+  }
+ }
+}

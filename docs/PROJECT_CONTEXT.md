@@ -156,6 +156,26 @@ The neural scores are fully held-out; the arbitration rules are the same as befo
   reproduced here.
 - Files: `evals/results/neural_vit_bilstm_loocv.json`, `selector_v0_2_neural_arbitrated.json`.
 
+**Band-null voter experiment (Dec 2026): not adopted.** A third voter that names the offset whose heart muscle is
+furthest, in Hz, from the offsets at which its pixels go dark (ties: higher homogeneity). The rule was fixed before
+any evaluation (`selector_v0_2_nullmap.yaml`); the app keeps two voting tools.
+
+| | Top-1 | Within ±1 image | MAE | ≥2 images off | Sent to LLM |
+|---|---|---|---|---|---|
+| Homogeneity alone | 12/25 | 20/25 | 26 Hz | 5 | – |
+| Banding detector alone | 10/25 | 19/25 | 25 Hz | 6 | – |
+| Band-null alone | 10/25 | 21/25 | 22 Hz | 4 | – |
+| v0.2, 2 tools + LLM (current) | 12/25 | 21/25 | 20 Hz | 4 | 7 |
+| v0.2, 3 tools (+ band-null) + LLM | 12/25 | 19/25 | 24 Hz | 6 | 8 |
+
+- Alone it has the lowest average error of the three tools, though not by more than the noise at n = 25.
+- As a voter it changed 2 final picks, both for the worse (P17, P21). It names the same image as homogeneity in 15 of
+  25 cases, and in P21 that second vote backed a pick three images off.
+- Disclosure: in run 1 (`selector_v0_2_nullmap_arbitrated_run1.json`) 5 of 8 LLM calls hit the provider's rate limit
+  and fell back to Stage A (12/25, 19/25, 28 Hz). The table is the rerun with rate-limit waiting and the same rules.
+  One call still failed (P07); it had a single candidate, so the pick could not have differed.
+- File: `evals/results/selector_v0_2_nullmap_arbitrated.json`.
+
 **How to talk about it:** v0.1 is an honest, untuned baseline with a trustworthy explanation and abstain
 behaviour. It is *not* yet better than the population prior within ±1. Improving selection accuracy is the open
 research question (below).
