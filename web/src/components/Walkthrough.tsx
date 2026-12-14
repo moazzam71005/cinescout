@@ -3,7 +3,7 @@ import {
   ArrowLeft, ArrowRight, Brain, CaretLeft, CaretRight, ChartLineUp, CheckCircle, FileMagnifyingGlass, GitFork,
   Heart, Pause, Play, Prohibit,
 } from '@phosphor-icons/react'
-import type { AnalysisResult, ImageRow } from '../api/client'
+import type { AnalysisResult, Decision, ImageRow } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
 
 // "How CineScout got here": the finished analysis, replayed step by step. Nothing is recomputed;
@@ -20,7 +20,7 @@ const STEPS: Step[] = [
 ]
 
 const STATUS: Record<string, { label: string; tone: 'ok' | 'warn' | 'neutral'; text: string }> = {
-  consensus: { label: 'Tools agree', tone: 'ok', text: 'Both tools picked the same image, so no arbitration was needed.' },
+  consensus: { label: 'Tools agree', tone: 'ok', text: 'Every tool picked the same image, so no arbitration was needed.' },
   plateau: { label: 'Neighbouring images', tone: 'ok', text: 'The tools picked adjacent images on a flat plateau, so no arbitration was needed.' },
   borderline: { label: 'Borderline banding', tone: 'warn', text: 'The most even image still had heart muscle in a dark band, so the decision went to arbitration.' },
   divergent: { label: 'Tools disagree', tone: 'warn', text: 'The tools picked images more than one step apart, so the decision went to arbitration.' },
@@ -224,7 +224,7 @@ function Chart({ rows, value, kind, cur, onPick, label, fmt, limit, window: win,
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef(false)
   if (pts.length < 2) return <p className="caption">Not enough measurements to chart.</p>
-  const W = 480, H = height, PX = 14, PT = 16, PB = 20
+  const W = 480, H = height, PX = 14, PT = markers.length ? 24 : 16, PB = 20
   const n = rows.length
   const x = (i: number) => PX + (i / Math.max(1, n - 1)) * (W - 2 * PX)
   const vals = pts.map((r) => value(r)!)
@@ -288,7 +288,7 @@ function Chart({ rows, value, kind, cur, onPick, label, fmt, limit, window: win,
           return (
             <g key={`${m.label}-${k}`} className={`c-mark ${m.tone}`}>
               <circle cx={x(i)} cy={yy} r={7} />
-              <text x={x(i)} y={Math.max(10, yy - 11 - k * 11)}>{m.label}</text>
+              <text x={x(i)} y={yy - 11}>{m.label}</text>
             </g>
           )
         })}
@@ -429,6 +429,23 @@ function MeasurePanel({ result, row, cur, onPick, limit }: {
   )
 }
 
+const VOTER: Record<string, { mark: string; tone: Marker['tone'] }> = {
+  homogeneity: { mark: 'H', tone: 'accent' }, banding: { mark: 'B', tone: 'band' },
+  nullmap: { mark: 'D', tone: 'warn' }, neural: { mark: 'N', tone: 'ok' },
+}
+
+/** One marker per image: tools that chose the same image share it ("H+B") instead of overprinting. */
+export function voteMarkers(votes: Decision['votes']): Marker[] {
+  const out = new Map<number, Marker>()
+  for (const v of votes) {
+    if (!v.enabled || v.image_no == null) continue
+    const { mark, tone } = VOTER[v.key] ?? { mark: v.key[0].toUpperCase(), tone: 'ok' as const }
+    const seen = out.get(v.image_no)
+    out.set(v.image_no, seen ? { ...seen, label: `${seen.label}+${mark}` } : { image_no: v.image_no, label: mark, tone })
+  }
+  return [...out.values()]
+}
+
 function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: number; onPick: (n: number) => void }) {
   const d = result.decision
   const rows = result.images
@@ -440,9 +457,8 @@ function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: numbe
       </Lede>
     )
   }
-  const tone: Record<string, Marker['tone']> = { homogeneity: 'accent', banding: 'band', neural: 'ok' }
-  const markers = d.votes.filter((v) => v.enabled && v.image_no != null)
-    .map((v) => ({ image_no: v.image_no!, label: v.key === 'homogeneity' ? 'H' : v.key === 'banding' ? 'B' : 'N', tone: tone[v.key] ?? 'ok' }))
+  const markers = voteMarkers(d.votes)
+  const neural = d.votes.find((v) => v.key === 'neural')
   return (
     <>
       <Lede title="Independent tools vote">
@@ -451,18 +467,18 @@ function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: numbe
       <ul className="votes walk-votes">
         {d.votes.map((v) => (
           <li key={v.key} className={v.enabled ? '' : 'off'}>
-            <span className={`vote-dot ${tone[v.key] ?? ''}`} aria-hidden="true" />
-            <span>{v.label}</span>
+            <span className={`vote-dot ${VOTER[v.key]?.tone ?? ''}`} aria-hidden="true" />
+            <span>{v.label}{VOTER[v.key] && <span className="mono caption"> ({VOTER[v.key].mark})</span>}</span>
             {v.enabled && v.image_no != null
               ? <button className="linkish mono" onClick={() => onPick(v.image_no!)}>image {v.image_no}</button>
-              : <span className="caption" title={v.note}><Prohibit size={12} aria-hidden="true" /> {v.enabled ? 'no vote' : 'off in the app'}</span>}
+              : <span className="caption" title={v.note}><Prohibit size={12} aria-hidden="true" /> {v.enabled ? 'no vote' : 'off'}</span>}
           </li>
         ))}
       </ul>
       <Chart rows={rows} value={(r) => r.homogeneity} kind="line" cur={cur} onPick={onPick}
              label="Votes on the homogeneity curve" fmt={(v) => v.toFixed(3)} markers={markers} height={140} />
-      {d.votes.some((v) => !v.enabled) && (
-        <p className="caption">The ViT + BiLSTM ranker from Exp 17 has a slot here but isn't shipped in the app yet; its vote would join the same check.</p>
+      {neural && !neural.enabled && (
+        <p className="caption">The ViT + BiLSTM ranker is off by default: on held-out patients it changed little and it makes each analysis much slower.</p>
       )}
     </>
   )

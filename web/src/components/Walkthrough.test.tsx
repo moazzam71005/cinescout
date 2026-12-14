@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { Walkthrough } from './Walkthrough'
+import { voteMarkers, Walkthrough } from './Walkthrough'
 import type { AnalysisResult } from '../api/client'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
@@ -53,5 +53,12 @@ describe('Walkthrough', () => {
     expect(screen.getByAltText(/Image 2,/)).toBeTruthy()
     fireEvent.change(screen.getByRole('slider', { name: 'Image' }), { target: { value: '3' } })
     expect(screen.getByAltText(/Image 4,/)).toBeTruthy()
+  })
+
+  it('merges the markers of tools that chose the same image and skips tools that are off', () => {
+    const votes = result.decision!.votes
+    expect(voteMarkers(votes).map((m) => [m.image_no, m.label])).toEqual([[3, 'H+B']])
+    const on = votes.map((v) => (v.key === 'neural' ? { ...v, enabled: true, image_no: 5 } : v))
+    expect(voteMarkers(on).map((m) => [m.image_no, m.label])).toEqual([[3, 'H+B'], [5, 'N']])
   })
 })
