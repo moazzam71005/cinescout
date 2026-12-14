@@ -146,3 +146,42 @@ def test_nullmap_voter_picks_largest_null_distance_and_is_off_in_shipped_config(
     exp = load_config(CONFIG_DIR / "selector_v0_2_nullmap.yaml")
     v = {x.key: x for x in cast_votes(r, sel, exp)}
     assert v["nullmap"].enabled and v["nullmap"].image_no == 8   # tie 7/8 at 100 Hz -> higher homogeneity
+
+
+def _fake_groq(monkeypatch, replies):
+    """Serve `replies` (status, headers) in order; returns the recorded sleeps and the number of requests."""
+    import httpx
+    from cinescout_core import arbitrate
+    seen = {"slept": [], "requests": 0}
+
+    def post(url, **kw):
+        status, headers = replies[seen["requests"]]
+        seen["requests"] += 1
+        return httpx.Response(status, headers=headers, request=httpx.Request("POST", url),
+                              json={"choices": [{"message": {"content": "{}"}}]})
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.delenv("LLM_MAX_RETRY_WAIT_S", raising=False)
+    monkeypatch.setattr(arbitrate.httpx, "post", post)
+    monkeypatch.setattr(arbitrate.time, "sleep", seen["slept"].append)
+    return seen
+
+
+def test_short_rate_limit_is_waited_out_once(monkeypatch):
+    from cinescout_core.arbitrate import groq_call
+    seen = _fake_groq(monkeypatch, [(429, {"retry-after": "3"}), (200, {})])
+    assert groq_call(12)("s", "u") == "{}"
+    assert seen == {"slept": [3.0], "requests": 2}
+
+
+@pytest.mark.parametrize("replies, requests", [
+    ([(429, {"retry-after": "600"})], 1),   # longer than a reader should wait
+    ([(429, {}), (429, {})], 2),            # still limited after the retry
+    ([(500, {})], 1),                       # not a rate limit
+])
+def test_other_http_failures_are_raised_for_the_stage_a_fallback(monkeypatch, replies, requests):
+    import httpx
+    from cinescout_core.arbitrate import groq_call
+    seen = _fake_groq(monkeypatch, replies)
+    with pytest.raises(httpx.HTTPStatusError):
+        groq_call(12)("s", "u")
+    assert seen["requests"] == requests

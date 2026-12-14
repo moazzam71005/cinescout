@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass, field, asdict
 from typing import Callable, Optional
 
@@ -154,15 +155,35 @@ def llm_model() -> str:
     return os.environ.get("LLM_MODEL", "qwen/qwen3.8-27b")
 
 
+def retry_wait(r: httpx.Response, limit: float) -> float | None:
+    """Seconds to wait before repeating a rate-limited request, or None when the server asks for more than `limit`."""
+    try:
+        wait = max(0.0, float(r.headers.get("retry-after", "")))
+    except ValueError:  # missing, or an HTTP date
+        wait = 2.0
+    return wait if wait <= limit else None
+
+
 def groq_call(timeout: float) -> LLMFn:
+    """One retry on a dropped connection or a short rate limit; anything else falls back to Stage A.
+
+    LLM_MAX_RETRY_WAIT_S caps the rate-limit wait. The default keeps a reader from waiting long; an evaluation
+    can raise it so that throttling is not mistaken for an arbitration result.
+    """
+    limit = float(os.environ.get("LLM_MAX_RETRY_WAIT_S", "10"))
+
     def call(system: str, user: str) -> str:
-        for attempt in (1, 2):  # one retry on a dropped connection; anything else falls back to Stage A
-            try:
-                return _post(system, user)
-            except (httpx.ConnectError, httpx.ConnectTimeout):
-                if attempt == 2:
-                    raise
-        raise RuntimeError("unreachable")
+        try:
+            return _post(system, user)
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            pass
+        except httpx.HTTPStatusError as e:
+            wait = retry_wait(e.response, limit) if e.response.status_code == 429 else None
+            if wait is None:
+                raise
+            log.info("LLM rate limit reached; retrying in %.1f s", wait)
+            time.sleep(wait)
+        return _post(system, user)
 
     def _post(system: str, user: str) -> str:
         r = httpx.post(
