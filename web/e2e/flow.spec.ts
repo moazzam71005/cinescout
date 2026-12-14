@@ -155,3 +155,23 @@ test('server restart while polling asks to upload again', async ({ page }) => {
   await page.getByRole('button', { name: 'Upload again' }).click()
   await expect(page.getByText('12 files')).toBeVisible()
 })
+
+test('a status reply that arrives after Cancel does not reopen the analysis', async ({ page }) => {
+  await mockApi(page)
+  let release = () => {}
+  const held = new Promise<void>((r) => { release = r })
+  await page.route('**/api/analyses/fixture', async (r) => { await held; await r.fulfill({ json: done }) })
+  await signedIn(page)
+  await addFiles(page)
+  const asked = page.waitForRequest('**/api/analyses/fixture')
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  await asked
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByText('12 files')).toBeVisible()
+  const answered = page.waitForResponse('**/api/analyses/fixture')
+  release()
+  await answered
+  await page.waitForTimeout(300)
+  await expect(page.getByText('12 files')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Image 8' })).toBeHidden()
+})

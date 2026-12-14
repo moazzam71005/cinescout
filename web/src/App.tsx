@@ -26,6 +26,7 @@ export default function App() {
   const [problem, setProblem] = useState<{ issues?: Issue[]; message?: string; retry?: boolean }>()
   const [submitting, setSubmitting] = useState(false)
   const poll = useRef<number | undefined>(undefined)
+  const active = useRef<object | undefined>(undefined) // the run the screen is waiting for; replies to any other are ignored
   const live = useRef<HTMLDivElement>(null)
   const needCode = health?.access_code_required ?? true
 
@@ -41,7 +42,10 @@ export default function App() {
     if (page === 'app' && health && needCode && !hasCode) go('signin')
   }, [page, health, needCode, hasCode])
 
-  const stopPolling = () => window.clearTimeout(poll.current)
+  const stopPolling = () => {
+    active.current = undefined
+    window.clearTimeout(poll.current)
+  }
 
   const expired = useCallback(() => {
     stopPolling()
@@ -52,10 +56,11 @@ export default function App() {
     go('signin')
   }, [])
 
-  const watch = useCallback((id: string) => {
+  const watch = useCallback((id: string, run: object) => {
     const tick = async () => {
       try {
         const s = await api.status(id)
+        if (active.current !== run) return
         if (s.stage === 'done' && s.result) {
           setView({ kind: 'result', id, result: s.result })
           const sel = s.result.selection
@@ -73,6 +78,7 @@ export default function App() {
         setView({ kind: 'run', id, status: s })
         poll.current = window.setTimeout(tick, 1000)
       } catch (e) {
+        if (active.current !== run) return
         if (e instanceof ApiError && e.status === 404) {
           setView({ kind: 'run', id, lost: 'The server restarted, so this analysis was lost. Please upload again — your files are kept.' })
         } else if (e instanceof ApiError && e.status === 401) {
@@ -96,11 +102,15 @@ export default function App() {
   const analyse = async () => {
     setProblem(undefined)
     setSubmitting(true)
+    const run = {}
+    active.current = run
     try {
       const { id } = await api.create(files)
+      if (active.current !== run) return // signed out while uploading
       setView({ kind: 'run', id })
-      watch(id)
+      watch(id, run)
     } catch (e) {
+      if (active.current !== run) return
       if (e instanceof ApiError && e.status === 401) expired()
       else setProblem({ message: e instanceof Error ? e.message : String(e), retry: true })
     } finally {
