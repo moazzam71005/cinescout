@@ -177,6 +177,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
+            if path == "api" or path.startswith("api/"):  # a mistyped endpoint must not answer 200 with a web page
+                raise HTTPException(404, "There is no such API endpoint.")
             f = dist / path
             if path and f.is_file() and dist in f.resolve().parents:
                 return FileResponse(f)

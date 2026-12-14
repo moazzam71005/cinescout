@@ -128,3 +128,14 @@ def test_openapi_has_contract(client):
 def test_session_checks_access_code(client):
     assert client.get("/api/session", headers={"x-access-code": "nope"}).status_code == 401
     assert client.get("/api/session", headers={"x-access-code": "cine"}).status_code == 204
+
+
+def test_unknown_api_path_is_a_json_404_but_app_routes_get_the_web_page(tmp_path, monkeypatch):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<title>CineScout</title>")
+    monkeypatch.setenv("WEB_DIST", str(tmp_path))
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "")
+    with TestClient(create_app(runner=fake_runner, feedback=FeedbackStore(str(tmp_path), "", ""))) as c:
+        r = c.get("/api/analysis/typo")
+        assert r.status_code == 404 and "no such API endpoint" in r.json()["detail"]
+        assert "CineScout" in c.get("/anything").text
