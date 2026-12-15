@@ -57,7 +57,6 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
 
   useEffect(() => {
     if (!playing) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setPlaying(false); return }
     const t = setInterval(() => setCur((c) => {
       const i = rows.findIndex((r) => r.image_no === c)
       return rows[(i + 1) % rows.length].image_no
@@ -65,6 +64,11 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
     return () => clearInterval(t)
   }, [playing, rows])
 
+  // With reduced motion the button steps one image per press instead of running the sweep.
+  const play = () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(!playing)
+    else if (rows.length) setCur(rows[(idx + 1) % rows.length].image_no)
+  }
   const go = (i: number) => {
     const n = (i + STEPS.length) % STEPS.length
     setStep(n)
@@ -133,7 +137,7 @@ export function Walkthrough({ result }: { result: AnalysisResult }) {
             </div>
             </div>
             <Scrubber rows={rows} cur={cur} recommended={recommended} playing={playing}
-                      onChange={(n) => { setPlaying(false); setCur(n) }} onPlay={() => setPlaying(!playing)} />
+                      onChange={(n) => { setPlaying(false); setCur(n) }} onPlay={play} />
           </figure>
         )}
 

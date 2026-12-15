@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Walkthrough } from './Walkthrough'
 import { voteMarkers } from '../lib/markers'
@@ -54,6 +54,16 @@ describe('Walkthrough', () => {
     expect(screen.getByAltText(/Image 2,/)).toBeTruthy()
     fireEvent.change(screen.getByRole('slider', { name: 'Image' }), { target: { value: '3' } })
     expect(screen.getByAltText(/Image 4,/)).toBeTruthy()
+  })
+
+  it('steps one image per press when the user prefers reduced motion', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    render(<Walkthrough result={result} />)
+    fireEvent.click(screen.getByRole('tab', { name: /Measure/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play sweep through offsets' }))
+    expect(screen.getByAltText(/Image 3,/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pause sweep' })).toBeNull()
+    vi.unstubAllGlobals()
   })
 
   it('merges the markers of tools that chose the same image and skips tools that are off', () => {
