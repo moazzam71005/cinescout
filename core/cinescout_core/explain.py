@@ -123,7 +123,9 @@ def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
     if decision is not None:
         add("decision", "how the image was chosen", decision.route, "", [])
     if sel.abstain:
-        add("abstain", "reason", sel.abstain_reason or "", "")
+        why = sel.abstain_reason or ""
+        named = [int(n) for m in re.findall(r"\bimages? (\d+(?:(?:, | and )\d+)*)", why) for n in re.findall(r"\d+", m)]
+        add("abstain", "reason", why, "", named)
     return F
 
 

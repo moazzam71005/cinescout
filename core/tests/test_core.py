@@ -168,6 +168,16 @@ def test_uncited_unknown_and_wrong_numbers_rejected():
     assert "does not exist" in check_sentence(f"Image 42 is fine [{hom.id}].", by, imgs, False)
 
 
+def test_tied_regions_caveat_names_its_images_and_passes_verifier():
+    from dataclasses import replace
+    s, rows = _rows()
+    sel = replace(select(rows, load_config()), abstain=True, abstain_code="rival",
+                  abstain_reason="Two separate regions look equally good (images 8 and 2).")
+    facts = build_facts(rows, sel, sign_confirmed=False, missing=[])
+    assert next(f for f in facts if f.kind == "abstain").images == [8, 2]
+    assert verify_report(template_report(facts, sel), facts, s.instance_numbers, False) == []
+
+
 # ------------------------------------------------------------------ pipeline
 def test_analyse_end_to_end_template():
     stages = []
