@@ -28,11 +28,13 @@ browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker 
    │ poll GET /api/analyses/{id} every 1 s           validate (series, order by InstanceNumber, protocol)
    │ {stage, issues, result}                         LVSA U-Net consensus mask (13 images, majority vote)
    └──────────────────────────────────────────────── measure: homogeneity, banded fraction, band-null map
-                                                     select v0.1 (Stage A) → pick, window, abstain
+                                                     select Stage A → pick, window, abstain
                                                      tools vote → agree: keep it · disagree: LLM picks, audited
                                                      FactSheet → template report (+ optional LLM) → verifier
                                                      render PNGs → done (kept ≤30 min, ≤50 results)
 ```
+
+![Layers: browser, FastAPI service and analysis core](docs/figures/architecture.png)
 
 | Path | What |
 |---|---|
@@ -49,6 +51,8 @@ Stage A (below) proposes an image. Two measurement tools then vote: homogeneity 
 the same or neighbouring images, Stage A stands and no LLM is called. If they disagree, or the pick has borderline
 banding, an LLM sees the numbers only (no images, no patient data) and picks among images with ≤ 8 % banding. Its
 choice and reasons are audited; on any failure, or without an API key, Stage A stands.
+
+![Decision flow of selector v0.2](docs/figures/decision.png)
 
 **Development-set result (25 patients, `evals/results/selector_v0_2_arbitrated.json`):** exact 12/25 (48 %), within
 ±1 image 21/25 (84 %), MAE 20 Hz; 7 cases went to the LLM. Always choosing image 8 gives 7/25, 21/25 and 25 Hz, so
