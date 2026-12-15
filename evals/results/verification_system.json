@@ -1,0 +1,321 @@
+{
+ "startup_s": 11.5,
+ "latency": [
+  {
+   "case": "P01",
+   "seconds": 16.04,
+   "pick": 6,
+   "route": "deterministic",
+   "status": "plateau",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.285,
+    "checking": 0.0,
+    "segmenting": 14.364,
+    "measuring": 0.073,
+    "selecting": 0.009,
+    "explaining": 0.766
+   }
+  },
+  {
+   "case": "P02",
+   "seconds": 18.69,
+   "pick": 7,
+   "route": "llm",
+   "status": "divergent",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "selecting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.304,
+    "checking": 0.0,
+    "segmenting": 15.686,
+    "measuring": 0.038,
+    "selecting": 1.557,
+    "explaining": 0.38
+   }
+  },
+  {
+   "case": "P03",
+   "seconds": 16.56,
+   "pick": 6,
+   "route": "deterministic",
+   "status": "plateau",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.263,
+    "checking": 0.0,
+    "segmenting": 15.165,
+    "measuring": 0.032,
+    "selecting": 0.002,
+    "explaining": 0.585
+   }
+  },
+  {
+   "case": "P04",
+   "seconds": 15.67,
+   "pick": 6,
+   "route": "deterministic",
+   "status": "plateau",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "selecting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.221,
+    "checking": 0.0,
+    "segmenting": 14.473,
+    "measuring": 0.029,
+    "selecting": 0.003,
+    "explaining": 0.35
+   }
+  },
+  {
+   "case": "P05",
+   "seconds": 17.43,
+   "pick": 6,
+   "route": "llm",
+   "status": "divergent",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "selecting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.318,
+    "checking": 0.0,
+    "segmenting": 15.092,
+    "measuring": 0.047,
+    "selecting": 0.866,
+    "explaining": 0.427
+   }
+  },
+  {
+   "case": "P06",
+   "seconds": 15.19,
+   "pick": 9,
+   "route": "deterministic",
+   "status": "consensus",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.261,
+    "checking": 0.0,
+    "segmenting": 13.846,
+    "measuring": 0.035,
+    "selecting": 0.001,
+    "explaining": 0.418
+   }
+  },
+  {
+   "case": "P07",
+   "seconds": 16.51,
+   "pick": 4,
+   "route": "llm",
+   "status": "borderline",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "selecting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.285,
+    "checking": 0.0,
+    "segmenting": 13.731,
+    "measuring": 0.057,
+    "selecting": 1.525,
+    "explaining": 0.381
+   }
+  },
+  {
+   "case": "P08",
+   "seconds": 14.99,
+   "pick": 9,
+   "route": "deterministic",
+   "status": "consensus",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.234,
+    "checking": 0.0,
+    "segmenting": 13.853,
+    "measuring": 0.031,
+    "selecting": 0.001,
+    "explaining": 0.413
+   }
+  },
+  {
+   "case": "P09",
+   "seconds": 14.95,
+   "pick": 9,
+   "route": "deterministic",
+   "status": "consensus",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.271,
+    "checking": 0.0,
+    "segmenting": 13.66,
+    "measuring": 0.033,
+    "selecting": 0.001,
+    "explaining": 0.345
+   }
+  },
+  {
+   "case": "P10",
+   "seconds": 14.0,
+   "pick": 8,
+   "route": "deterministic",
+   "status": "plateau",
+   "verified": true,
+   "stages": [
+    "reading",
+    "segmenting",
+    "explaining",
+    "done"
+   ],
+   "timings": {
+    "reading": 0.25,
+    "checking": 0.0,
+    "segmenting": 12.642,
+    "measuring": 0.04,
+    "selecting": 0.002,
+    "explaining": 0.408
+   }
+  }
+ ],
+ "checks": [
+  {
+   "id": "ST-01",
+   "what": "Health endpoint reports the model as loaded",
+   "ok": true,
+   "seen": "agentic_arbitration-v0.2.0"
+  },
+  {
+   "id": "ST-02",
+   "what": "Web application is served at /",
+   "ok": true,
+   "seen": "index.html"
+  },
+  {
+   "id": "ST-03",
+   "what": "Upload without an access code is refused",
+   "ok": true,
+   "seen": "401"
+  },
+  {
+   "id": "ST-04",
+   "what": "Wrong access code is refused",
+   "ok": true,
+   "seen": "401"
+  },
+  {
+   "id": "ST-05",
+   "what": "Unknown API path returns a JSON error",
+   "ok": true,
+   "seen": "404"
+  },
+  {
+   "id": "ST-06",
+   "what": "Path traversal does not expose server files",
+   "ok": true,
+   "seen": "200, web page returned"
+  },
+  {
+   "id": "ST-07",
+   "what": "Non-DICOM upload is stopped with a reason and a fix",
+   "ok": true,
+   "seen": "NO_DICOM"
+  },
+  {
+   "id": "ST-08",
+   "what": "Two series in one upload are stopped",
+   "ok": true,
+   "seen": "DUPLICATE_INSTANCE"
+  },
+  {
+   "id": "ST-09",
+   "what": "Ten real series finish, each within 30 s",
+   "ok": true,
+   "seen": "median 15.9 s, max 18.7 s"
+  },
+  {
+   "id": "ST-10",
+   "what": "Live picks equal the recorded evaluation",
+   "ok": true,
+   "seen": "10/10"
+  },
+  {
+   "id": "ST-11",
+   "what": "Every displayed report passed the verifier",
+   "ok": true,
+   "seen": "10/10"
+  },
+  {
+   "id": "ST-12",
+   "what": "Feedback is stored without the analysis id",
+   "ok": true,
+   "seen": "204"
+  },
+  {
+   "id": "ST-13",
+   "what": "Uploads beyond the waiting limit are refused",
+   "ok": true,
+   "seen": "[202, 202, 202, 202, 503, 503, 503]"
+  },
+  {
+   "id": "ST-14",
+   "what": "All accepted uploads still finish",
+   "ok": true,
+   "seen": "['done', 'done', 'done', 'done']"
+  },
+  {
+   "id": "ST-15",
+   "what": "No uploaded file is left in the temporary directory",
+   "ok": true,
+   "seen": "0 folders"
+  }
+ ]
+}
