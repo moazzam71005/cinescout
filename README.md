@@ -117,8 +117,10 @@ DEMO_ACCESS_CODE=demo uvicorn cinescout_api.app:app --app-dir api --port 8000
 ```bash
 cd core && pytest -q        # synthetic phantom DICOM; no patient data
 cd api && pytest -q
-cd web && npm test && npm run e2e     # unit tests + Playwright flows against a recorded synthetic fixture
+cd web && npm run lint && npm test && npm run e2e     # lint, unit tests + Playwright flows against a recorded synthetic fixture
 python evals/run_eval.py --data <1st_cohort_SAX dir> --gt <GT xlsx> [--seg-golden <research repo>] [--profile] [--llm]
+python evals/verify_pipeline.py --data <1st_cohort_SAX dir>   # de-identification, metrics, report checks
+python evals/system_test.py --data <1st_cohort_SAX dir>       # real server, real requests; build the web app first
 ```
 
 After changing API models: `python api/export_openapi.py && cd web && npm run gen:api`.

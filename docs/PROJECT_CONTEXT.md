@@ -179,6 +179,30 @@ any evaluation (`selector_v0_2_nullmap.yaml`); the app keeps two voting tools.
   One call still failed (P07); it had a single candidate, so the pick could not have differed.
 - File: `evals/results/selector_v0_2_nullmap_arbitrated.json`.
 
+**Verification (Dec 2026).** Run on the 25 development cases with `evals/verify_pipeline.py` and on a live server with
+`evals/system_test.py`. These check that the software does what it should; they do not measure accuracy.
+
+| Check | Result |
+|---|---|
+| Identifying DICOM attributes after de-identification | 0 left of 12,960 |
+| Homogeneity and banded fraction against a recomputation | no difference |
+| Report sentences that pass the verifier | 274/274 |
+| Same result when repeated, shuffled and renamed, or twice as bright | 5/5 cases each |
+| Live system checks | 15/15 |
+| Live analysis time, ten series | median 15.9 s, max 18.7 s (laptop in normal use) |
+
+False versions of the true sentences were also given to the verifier:
+
+| Change | Caught |
+|---|---|
+| Citation removed, unknown fact, or diagnosis added | 274/274 each |
+| Image that does not exist | 151/151 |
+| Right value, wrong image | 145/151 (0/151 before the Dec 2026 fix) |
+| Wrong number | 122/124 |
+
+- The verifier is therefore strong but not complete: 8 of these false sentences still passed.
+- Files: `evals/results/verification_pipeline.json`, `verification_system.json`.
+
 **How to talk about it:** v0.1 is an honest, untuned baseline with a trustworthy explanation and abstain
 behaviour. It is *not* yet better than the population prior within ±1. Improving selection accuracy is the open
 research question (below).

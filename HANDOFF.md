@@ -50,6 +50,7 @@ Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 
 ## Step 6 — Small things
 
+- Before a live demo, set `NEURAL_VOTER=off` in `.env`. The neural voter adds about 15–50 s per analysis.
 - Write the team members' names in `README.md` under "Owners".
 - Show the doctor the sign rule we took from the sheet (image 1 = +150 Hz on the scanner) and get a quick "yes".
 
@@ -63,6 +64,7 @@ Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 - [x] The ViT + BiLSTM ranker (Exp 17) was tested as a third voter on held-out patients: 12/25 exact, 22/25 within
       one image, 19 Hz. That is one case more than without it, and it is much slower, so it is off by default.
 - [x] The band-null map was tested as a third voter: 12/25, 19/25, 24 Hz. Worse, so it is not used for voting.
+- [x] Verification on the 25 cases and on a live server: all checks pass. Results are in `docs/PROJECT_CONTEXT.md`, section 7.
 
 ## What to say at the defense (honest limits)
 
