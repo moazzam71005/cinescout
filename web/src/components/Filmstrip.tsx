@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import type { AnalysisResult, ImageRow } from '../api/client'
-import { fmtHz } from '../lib/format'
-import { altFor } from './Result'
+import { altFor, fmtHz } from '../lib/format'
 
 type Props = {
   rows: ImageRow[]

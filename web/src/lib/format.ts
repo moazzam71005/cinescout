@@ -1,9 +1,17 @@
+import type { ImageRow } from '../api/client'
+
 export const fmtHz = (hz: number | null | undefined) =>
   hz == null ? '—' : `${hz > 0 ? '+' : hz < 0 ? '−' : ''}${Math.abs(hz)} Hz`
 
 export const pct = (x: number | null | undefined) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`)
 
 export const num3 = (x: number | null | undefined) => (x == null ? '—' : x.toFixed(3))
+
+/** Alt text of one scout image: number, offset and banding over the heart. */
+export function altFor(r: ImageRow, rec?: boolean) {
+  return `Image ${r.image_no}, ${fmtHz(r.offset_hz)}` +
+    (r.banded_fraction != null ? `, banding over heart ${pct(r.banded_fraction)}` : '') + (rec ? ', recommended' : '')
+}
 
 export const fmtBytes = (n: number) =>
   n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`

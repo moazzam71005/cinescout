@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { CaretLeft, CaretRight, X } from '@phosphor-icons/react'
 import type { ImageRow } from '../api/client'
-import { fmtHz, num3, pct } from '../lib/format'
-import { altFor, Layered } from './Result'
+import { altFor, fmtHz, num3, pct } from '../lib/format'
+import { Layered } from './Layered'
 
 // Apple momentum projection (WWDC 2018 "Designing Fluid Interfaces"), d = 0.99 for a snappier sheet.
 const project = (v: number, d = 0.99) => ((v / 1000) * d) / (1 - d)

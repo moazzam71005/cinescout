@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { voteMarkers, Walkthrough } from './Walkthrough'
+import { Walkthrough } from './Walkthrough'
+import { voteMarkers } from '../lib/markers'
 import type { AnalysisResult } from '../api/client'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='

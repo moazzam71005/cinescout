@@ -3,8 +3,9 @@ import {
   ArrowLeft, ArrowRight, Brain, CaretLeft, CaretRight, ChartLineUp, CheckCircle, FileMagnifyingGlass, GitFork,
   Heart, Pause, Play, Prohibit,
 } from '@phosphor-icons/react'
-import type { AnalysisResult, Decision, ImageRow } from '../api/client'
+import type { AnalysisResult, ImageRow } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
+import { VOTER, voteMarkers, type Marker } from '../lib/markers'
 
 // "How CineScout got here": the finished analysis, replayed step by step. Nothing is recomputed;
 // every panel reads the result the server already returned, so processing stays as fast as before.
@@ -214,7 +215,6 @@ function Scrubber({ rows, cur, recommended, playing, onChange, onPlay }: {
 
 // ------------------------------------------------------------------ chart
 
-type Marker = { image_no: number; label: string; tone: 'accent' | 'ok' | 'band' | 'warn' }
 function Chart({ rows, value, kind, cur, onPick, label, fmt, limit, window: win, markers = [], dim, height = 120 }: {
   rows: ImageRow[]; value: (r: ImageRow) => number | null | undefined; kind: 'line' | 'bar'
   cur: number; onPick: (n: number) => void; label: string; fmt: (v: number) => string
@@ -428,23 +428,6 @@ function MeasurePanel({ result, row, cur, onPick, limit }: {
       </dl>
     </>
   )
-}
-
-const VOTER: Record<string, { mark: string; tone: Marker['tone'] }> = {
-  homogeneity: { mark: 'H', tone: 'accent' }, banding: { mark: 'B', tone: 'band' },
-  nullmap: { mark: 'D', tone: 'warn' }, neural: { mark: 'N', tone: 'ok' },
-}
-
-/** One marker per image: tools that chose the same image share it ("H+B") instead of overprinting. */
-export function voteMarkers(votes: Decision['votes']): Marker[] {
-  const out = new Map<number, Marker>()
-  for (const v of votes) {
-    if (!v.enabled || v.image_no == null) continue
-    const { mark, tone } = VOTER[v.key] ?? { mark: v.key[0].toUpperCase(), tone: 'ok' as const }
-    const seen = out.get(v.image_no)
-    out.set(v.image_no, seen ? { ...seen, label: `${seen.label}+${mark}` } : { image_no: v.image_no, label: mark, tone })
-  }
-  return [...out.values()]
 }
 
 function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: number; onPick: (n: number) => void }) {

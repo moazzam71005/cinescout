@@ -1,28 +1,15 @@
 import { useMemo, useState } from 'react'
 import { CircleHalf, Printer, Question, WarningCircle } from '@phosphor-icons/react'
-import type { AnalysisResult, ImageRow } from '../api/client'
-import { fmtHz, num3, pct } from '../lib/format'
+import type { AnalysisResult } from '../api/client'
+import { altFor, fmtHz, num3, pct } from '../lib/format'
 import { Filmstrip } from './Filmstrip'
+import { Layered } from './Layered'
 import { Sheet } from './Sheet'
 import { Report } from './Report'
 import { Evidence } from './Evidence'
 import { Feedback } from './Feedback'
 import { Curve } from './Curve'
 import { Walkthrough } from './Walkthrough'
-
-export function Layered({ row, overlay, alt }: { row: ImageRow; overlay: boolean; alt: string }) {
-  return (
-    <div className="layered">
-      <img src={row.image_png} alt={alt} />
-      {overlay && <img src={row.overlay_png} alt="" aria-hidden="true" />}
-    </div>
-  )
-}
-
-export function altFor(r: ImageRow, rec?: boolean) {
-  return `Image ${r.image_no}, ${fmtHz(r.offset_hz)}` +
-    (r.banded_fraction != null ? `, banding over heart ${pct(r.banded_fraction)}` : '') + (rec ? ', recommended' : '')
-}
 
 export function Result({ id, result }: { id: string; result: AnalysisResult }) {
   const sel = result.selection
