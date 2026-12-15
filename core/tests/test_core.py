@@ -168,6 +168,16 @@ def test_uncited_unknown_and_wrong_numbers_rejected():
     assert "does not exist" in check_sentence(f"Image 42 is fine [{hom.id}].", by, imgs, False)
 
 
+def test_measurement_attributed_to_another_image_rejected():  # found in mid-defense verification
+    s, sel, facts = _facts()
+    by = {f.id: f for f in facts}
+    hom = next(f for f in facts if f.kind == "homogeneity")
+    n, v = hom.images[0], hom.value
+    imgs = set(s.instance_numbers)
+    assert check_sentence(f"Image {n} has homogeneity {v} [{hom.id}].", by, imgs, False) is None
+    assert "not in the cited facts" in check_sentence(f"Image {n - 1} has homogeneity {v} [{hom.id}].", by, imgs, False)
+
+
 def test_tied_regions_caveat_names_its_images_and_passes_verifier():
     from dataclasses import replace
     s, rows = _rows()
