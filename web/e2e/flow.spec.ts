@@ -50,7 +50,7 @@ async function addFiles(page: Page) {
 test('hero → sign in → upload → analysing → result → feedback', async ({ page }) => {
   await mockApi(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Frequency-offset selection for bSSFP cardiac MRI' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Find the frequency where the bands miss the heart' })).toBeVisible()
   if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/0-hero.png`, fullPage: true }) }
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
@@ -110,6 +110,23 @@ test('hero → sign in → upload → analysing → result → feedback', async 
   await page.getByRole('button', { name: /^Image 9,/ }).click()
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText('Thanks — saved')).toBeVisible()
+})
+
+test('landing: the scan slider moves by image and stays within the series', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/')
+  const slider = page.getByRole('slider', { name: 'Frequency offset' })
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Image 13, −150 Hz, Too much banding')
+  await slider.press('ArrowRight')
+  await slider.press('ArrowLeft')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Image 12,/)
+  await slider.press('Home')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Image 1, \+150 Hz/)
+  const box = (await slider.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Image 7, 0 Hz, Acceptable/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('wrong access code is shown next to the field', async ({ page }) => {

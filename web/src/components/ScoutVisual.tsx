@@ -30,7 +30,7 @@ function Defs({ p }: { p: string }) {
 }
 
 /** One offset as a 100×100 slice. `band` is the off-resonance band shift in slice units. */
-function Slice({ p, band, contour }: { p: string; band: number; contour?: boolean }) {
+function Slice({ p, band }: { p: string; band: number }) {
   const stripe = (x: number) => `M ${x - 4} 14 C ${x + 6} 34, ${x - 6} 62, ${x + 5} 92`
   return (
     <>
@@ -64,12 +64,6 @@ function Slice({ p, band, contour }: { p: string; band: number; contour?: boolea
         </g>
         <rect width="100" height="100" filter={`url(#${p}noise)`} />
       </g>
-      {contour && (
-        <g fill="none" stroke="var(--contour)" strokeWidth=".55">
-          <path d={EPI} />
-          <path d={ENDO} />
-        </g>
-      )}
     </>
   )
 }
@@ -111,18 +105,6 @@ export function ScoutVisual({ scanning = false }: { scanning?: boolean }) {
         <text key={i} x={i * (CELL + GAP) + CELL / 2} y={top + H + 22} className={`sv-num${i === BEST ? ' best' : ''}`}>{i + 1}</text>
       ))}
       {scanning && <rect className="sv-cursor" x={-3} y={-3} width={CELL + 6} height={CELL + 6} rx={7} />}
-    </svg>
-  )
-}
-
-/** One offset, large, with the left-ventricular contour CineScout measures inside. */
-export function FeaturedFrame({ i = BEST }: { i?: number }) {
-  const p = useId().replace(/:/g, '')
-  return (
-    <svg className="featured-frame" viewBox="14 17 72 72" role="img"
-         aria-label={`Schematic short-axis slice, image ${i + 1}: the bands fall outside the heart`}>
-      <Defs p={p} />
-      <Slice p={p} band={bandFor(i)} contour />
     </svg>
   )
 }
