@@ -30,7 +30,7 @@ export function SignIn({ onDone, onBack, notice }: Props) {
     <div className="auth">
       <button className="link back row" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
       <form className="auth-card" onSubmit={submit} noValidate aria-labelledby="h-sign">
-        <Wordmark size={30} />
+        <Wordmark size={34} />
         <div>
           <h1 className="title" id="h-sign">Sign in</h1>
           <p className="callout muted">Enter the access code from your project lead. It stays on this device.</p>

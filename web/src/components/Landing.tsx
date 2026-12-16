@@ -4,7 +4,6 @@ import { num3, pct } from '../lib/format'
 import { ScanStory } from './ScanStory'
 import { ScanViewer } from './ScanViewer'
 import { Wordmark } from './Wordmark'
-import '@fontsource-variable/instrument-sans/wght.css'
 import './landing.css'
 
 type Props = { needCode: boolean; signedIn: boolean; health?: Health; onStart: () => void }
