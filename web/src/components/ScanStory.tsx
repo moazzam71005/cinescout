@@ -91,7 +91,7 @@ export function ScanStory() {
           <ol className="st-scouts" aria-label="The 13 scout images">
             {demo.images.map((d, i) => (
               <li key={d.no} className={i === PICK ? 'pick' : ''} style={{ '--i': i } as CSSProperties}>
-                <span><img src={srcOf(d.no)} alt={`Image ${d.no}, ${fmtHz(d.hz)}`} width={520} height={640} loading="lazy" decoding="async" /></span>
+                <span><img src={srcOf(d.no)} alt={`Image ${d.no}, ${fmtHz(d.hz)}`} width={520} height={640} decoding="async" /></span>
                 <b className="mono">{d.no}</b>
               </li>
             ))}
