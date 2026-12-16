@@ -50,7 +50,7 @@ async function addFiles(page: Page) {
 test('hero → sign in → upload → analysing → result → feedback', async ({ page }) => {
   await mockApi(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Find the frequency where the bands miss the heart' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Find the optimal frequency offset at 3.0T automatically' })).toBeVisible()
   if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/0-hero.png`, fullPage: true }) }
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()

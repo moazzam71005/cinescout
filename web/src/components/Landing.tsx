@@ -37,7 +37,7 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
       <main className="ld-main">
         <section className="ld-hero" aria-labelledby="h-intro">
           <div>
-            <h1 id="h-intro">Find the frequency where the bands miss the heart</h1>
+            <h1 id="h-intro">Find the optimal frequency offset at 3.0T automatically</h1>
             <p>
               CineScout reads the 13 images of a bSSFP frequency scout, measures the dark bands over the heart muscle
               and proposes the offset to scan with. It shows every measurement behind the choice.
