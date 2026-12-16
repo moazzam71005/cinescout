@@ -2,6 +2,7 @@
 .pr { display: none; }
 @page { size: A4; margin: 14mm 15mm; }
 @media print {
+  :root { color-scheme: light; } /* a dark scheme also paints the page margins */
   html, body { background: #fff !important; }
   body > #root { display: none !important; }
   .pr { --ink: #14202e; --soft: #55657a; --rule: #d5dde6; --blue: #0b63c5; --contour: #e88700; --accent: #0b63c5;
