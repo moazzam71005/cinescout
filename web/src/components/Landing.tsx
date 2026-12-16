@@ -15,9 +15,8 @@ const STEPS = [
   ['Decide', 'Two measurements each name an image. If they disagree, a language model chooses from the numbers only, and its answer is checked.'],
   ['Explain', 'Every sentence of the report must cite a measurement. Sentences that fail the check are removed.'],
 ]
-const LIMITS = [
+const SAFETY = [
   'This is a research prototype, not for clinical decisions. The reader makes the final choice.',
-  'It was developed on 25 patients from one centre. Performance on other scanners is unknown.',
   'It asks for a manual review when the heart is not found, every image is poor, or the protocol differs.',
   'Uploaded files are deleted when the analysis ends. Results expire after 30 minutes.',
 ]
@@ -30,7 +29,7 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
       <header className="ld-nav">
         <Wordmark />
         <nav aria-label="Page sections">
-          <a href="#how">How it works</a><a href="#limits">Limits</a>
+          <a href="#how">How it works</a><a href="#safety">Safety</a>
         </nav>
       </header>
 
@@ -77,9 +76,9 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
           <ol className="ld-steps">{STEPS.map(([k, v]) => <li key={k}><h3>{k}</h3><p>{v}</p></li>)}</ol>
         </section>
 
-        <section className="ld-sec ld-limits" id="limits" aria-labelledby="h-limits">
-          <h2 className="ld-h2" id="h-limits">Know the limits</h2>
-          <ul>{LIMITS.map((l) => <li key={l}>{l}</li>)}</ul>
+        <section className="ld-sec ld-safety" id="safety" aria-labelledby="h-safety">
+          <h2 className="ld-h2" id="h-safety">Safety</h2>
+          <ul>{SAFETY.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       </main>
 

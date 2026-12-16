@@ -125,8 +125,8 @@
 .ld-steps h3, .ld-steps p { margin: 0; }
 .ld-steps p { font-size: 1.1rem; color: var(--label-2); max-width: 48rem; }
 @media (min-width: 720px) { .ld-steps li { grid-template-columns: 12rem 1fr; } }
-.ld-limits ul { margin: 2rem 0 0; padding: 0 0 0 1.1rem; display: grid; gap: .8rem; max-width: 50rem; font-size: 1.1rem; color: var(--label-2); line-height: 1.6; }
-.ld-limits li::marker { color: var(--contour); }
+.ld-safety ul { margin: 2rem 0 0; padding: 0 0 0 1.1rem; display: grid; gap: .8rem; max-width: 50rem; font-size: 1.1rem; color: var(--label-2); line-height: 1.6; }
+.ld-safety li::marker { color: var(--contour); }
 .ld .ld-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-block: 1.75rem;
   border-top: 1px solid var(--line); font-size: .95rem; color: var(--label-2); text-align: left; }
 
