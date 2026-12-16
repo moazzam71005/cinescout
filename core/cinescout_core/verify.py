@@ -6,7 +6,7 @@ A sentence passes only if:
   3. every "image N" exists in the series and belongs to a cited fact;
   4. comparatives (lowest/highest/best/worst/most/least/only/all/every) cite a ranking fact;
   5. it avoids forbidden topics (diagnosis, motion over time, safety claims);
-  6. while the sign is unconfirmed, it gives no instruction to set a Hz value.
+  6. while the Hz values are unconfirmed, it gives no instruction to set a Hz value.
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def check_sentence(s: str, by_id: dict[str, Fact], images: set[int], sign_confir
     if FORBIDDEN.search(body):
         return f"forbidden topic: '{FORBIDDEN.search(body).group(0)}'"
     if not sign_confirmed and HZ_INSTRUCTION.search(body):
-        return "Hz instruction while the sign convention is unconfirmed"
+        return "Hz instruction while the Hz values are unconfirmed"
     about = {i for f in cited for i in f.images}
     known = set(images) | about  # e.g. a "missing images" fact
     for m in IMAGE_REF.finditer(body):

@@ -200,7 +200,7 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
                    f"homogeneity choice is shown [{vids}]." if len(imgs) > 1 else
                    f"The banding over image {n} is borderline and no arbitration result was available [{bfm.id}].")
     if not sign.value:
-        cav.append(f"The scanner's sign convention is not confirmed, so use the image number rather than a Hz value [{sign.id}].")
+        cav.append(f"The Hz values of this series are not confirmed, so use the image number rather than a Hz value [{sign.id}].")
     miss = _f(facts, "missing")
     if miss is not None:
         mv = miss.value

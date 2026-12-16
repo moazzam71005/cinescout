@@ -71,7 +71,7 @@ class Backbone:
             return cls._inst
 
     @torch.inference_mode()
-    def features(self, images: list[np.ndarray], batch: int = 13) -> torch.Tensor:
+    def features(self, images: list[np.ndarray], batch: int = 16) -> torch.Tensor:
         out = []
         for i in range(0, len(images), batch):
             pil = [Image.fromarray(np.stack([_minmax_u8(im)] * 3, -1)) for im in images[i:i + batch]]
@@ -80,7 +80,8 @@ class Backbone:
         return torch.cat(out)                                   # [S, 2048]
 
 
-def fuse(dino: torch.Tensor, images: list[np.ndarray], image_numbers: list[int], n_offsets: int = 13) -> torch.Tensor:
+def fuse(dino: torch.Tensor, images: list[np.ndarray], image_numbers: list[int]) -> torch.Tensor:
+    n_offsets = max(image_numbers)  # position is relative to the sweep, whatever its length
     phys = torch.tensor(np.stack([physics_metrics(im) for im in images]))
     phys = (phys - phys.mean(0, keepdim=True)) / (phys.std(0, keepdim=True) + 1e-5)
     pos = torch.tensor([[-1 + 2 * (n - 1) / (n_offsets - 1)] for n in image_numbers], dtype=torch.float32)

@@ -46,9 +46,16 @@ def fingerprint_mismatches(meta: dict, cfg: dict) -> list[str]:
         out.append(f"sequence {meta.get('sequence') or 'unknown'} (expected {fp['sequence_prefix']}…)")
     if meta.get("flip_angle") and abs(float(meta["flip_angle"]) - fp["flip_angle"]) > fp.get("flip_angle_tolerance", 5):
         out.append(f"flip angle {meta['flip_angle']:g}° (expected {fp['flip_angle']}°)")
-    if meta.get("max_instance", meta.get("n_images")) != fp["n_images"]:
-        out.append(f"{meta.get('max_instance')} offsets (expected {fp['n_images']})")
     return out
+
+
+def is_configured_sweep(meta: dict, cfg: dict) -> bool:
+    """Whether the series is as long as the sweep that `protocol` (min_hz, step_hz) describes.
+
+    Any number of offsets can be analysed. The DICOM files do not record the offsets though, so for a scout of
+    another length the Hz values are a guess and only the image number can be relied on.
+    """
+    return meta.get("max_instance", meta.get("n_images")) == cfg["fingerprint"]["n_images"]
 
 
 def window_around(rows: list[ImageMetrics], image_no: int, frac: float) -> list[int]:

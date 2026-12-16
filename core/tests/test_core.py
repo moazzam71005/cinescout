@@ -120,6 +120,28 @@ def test_protocol_mismatch_two_or_more_abstains():
     assert fingerprint_mismatches(ok, cfg) == []
 
 
+@pytest.mark.parametrize("n", [9, 15])
+def test_any_number_of_offsets_is_analysed(n):
+    res = analyse(series_files(n=n), segmenter=FakeSegmenter(), use_llm=False)
+    assert res.n_images == n and res.selection.image_no == 8 and not res.selection.abstain
+    # The sweep is not the configured one, so the Hz values are flagged and never given as an instruction.
+    assert [i.code for i in res.issues] == ["OFFSETS_ASSUMED"] and "+150 Hz" in res.issues[0].message
+    assert not res.protocol.sign_confirmed and res.report.verifier_passed
+    text = " ".join(s for sec in res.report.sections for s in sec.sentences)
+    assert "set the frequency offset" not in text and "use the image number" in text
+
+
+def test_sweep_wider_than_the_band_period_asks_for_review():
+    # Bands repeat every 250 Hz in the phantom, so image 17 (400 Hz sweep) is nearly as good as image 8.
+    res = analyse(series_files(n=17), segmenter=FakeSegmenter(), use_llm=False)
+    assert res.selection.abstain and "images 8 and 17" in res.selection.abstain_reason
+
+
+def test_a_different_length_does_not_add_to_protocol_mismatches():
+    res = analyse(series_files(n=9, flip=30.0), segmenter=FakeSegmenter(), use_llm=False)
+    assert [i.code for i in res.issues] == ["PROTOCOL_DIFFERS", "OFFSETS_ASSUMED"] and not res.selection.abstain
+
+
 # ------------------------------------------------------------------ verifier
 def _facts():
     s, rows = _rows()

@@ -18,7 +18,7 @@ from .measure import measure, offsets_for, myo_found, myo_mask
 from .render import (render_image, render_overlay, render_null_map, render_agreement, render_labels, heart_box,
                      series_window, body_mask)
 from .segment import Segmenter, LV, RV
-from .select import load_config, select, fingerprint_mismatches
+from .select import load_config, select, fingerprint_mismatches, is_configured_sweep
 from .verify import verify_report
 
 log = logging.getLogger(__name__)
@@ -200,7 +200,16 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     # sign_convention (C1): UNCONFIRMED | scanner (image Hz is what the operator enters) | inverted (enter -Hz)
     sign = -1.0 if proto["sign_convention"] == "inverted" else 1.0
     offsets = [sign * o for o in offsets_for(series.instance_numbers, proto["min_hz"], proto["step_hz"])]
+    # False = the Hz values are not trusted: no Hz instruction is shown, the report refers to the image number only.
     sign_confirmed = proto["sign_convention"] != "UNCONFIRMED"
+    if not is_configured_sweep(series.meta, cfg):
+        sign_confirmed = False
+        issues.append(Issue(code="OFFSETS_ASSUMED", severity="warn",
+                            message=f"The scout runs to image {max(series.instance_numbers)}, not "
+                                    f"{cfg['fingerprint']['n_images']} as in the configured sweep, so the Hz values are "
+                                    f"assumed (image 1 at {offsets_for([1], proto['min_hz'], 0)[0] * sign:+g} Hz, "
+                                    f"{proto['step_hz']:g} Hz steps).",
+                            fix="Go by the image number and read its offset from the scanner."))
     lap("checking")
 
     progress("segmenting")
