@@ -155,6 +155,23 @@ def llm_model() -> str:
     return os.environ.get("LLM_MODEL", "qwen/qwen3.8-27b")
 
 
+RESERVED_REQUESTS = 10          # of the provider's daily quota, kept for arbitration
+_quota: tuple[int, float] | None = None   # (requests left, when the provider said so)
+
+
+def _note_quota(headers) -> None:
+    global _quota
+    try:
+        _quota = (int(headers["x-ratelimit-remaining-requests"]), time.time())
+    except (KeyError, ValueError):
+        pass
+
+
+def quota_is_low() -> bool:
+    """Whether optional LLM calls should stop. An old answer is ignored, because the quota refills during the day."""
+    return _quota is not None and _quota[0] < RESERVED_REQUESTS and time.time() - _quota[1] < 1800
+
+
 def retry_wait(r: httpx.Response, limit: float) -> float | None:
     """Seconds to wait before repeating a rate-limited request, or None when the server asks for more than `limit`."""
     try:
@@ -192,6 +209,7 @@ def groq_call(timeout: float) -> LLMFn:
             json={"model": llm_model(), "temperature": 0, "response_format": {"type": "json_object"},
                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
             timeout=timeout)
+        _note_quota(r.headers)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]
     return call

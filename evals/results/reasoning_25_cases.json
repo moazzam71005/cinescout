@@ -1,0 +1,1123 @@
+{
+ "note": "LLM reasoning on the 25 development cases, 2026-12-16, neural ranker off. Cases without it hit the rate limit of the free LLM account and show the template. Run before citations were completed by the program and before a second request was limited to missing parts.",
+ "written_by_llm": 22,
+ "n": 25,
+ "sentences_shown": 175,
+ "sentences_refused": 60,
+ "cases": [
+  {
+   "case": "P01",
+   "image": 6,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 6 [F7].",
+      "The banding detector favours image 7 [F8].",
+      "Image 6 has a homogeneity of 0.832 [F12].",
+      "Image 6 has 0.6% of the heart muscle banded [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 is ranked first by homogeneity [F3].",
+      "Image 6 is an acceptable image [F11].",
+      "Image 6 has 0.6% of the heart muscle banded, which is below the 8% limit [F13,F18].",
+      "Image 6 is chosen because it has the highest homogeneity among the acceptable images [F3,F11]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 has a homogeneity of 0.830 [F16].",
+      "Image 7 has 0.4% of the heart muscle banded [F16].",
+      "Image 5 has a homogeneity of 0.819 [F15].",
+      "Image 5 has 1.0% of the heart muscle banded [F15]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 6 is ranked second by heart muscle banded [F19].",
+     "reason": "says which image came second; name only the first choice of each tool"
+    },
+    {
+     "sentence": "Image 6 is within the banding limit [F18].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 7 has slightly less even signal than image 6 [F16].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 7 has slightly less banding than image 6 [F16].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 5 has slightly less even signal than image 6 [F15].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 5 has slightly more banding than image 6 [F15].",
+     "reason": "image 6 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P02",
+   "image": 7,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 1, while the banding detector favours image 7 [F7,F8].",
+      "Image 7 has a heart muscle banded fraction of 1.4% [F15].",
+      "Image 1 has a heart muscle banded fraction of 8.4% [F28]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 is chosen because it has the lowest heart muscle banded fraction among the candidates [F11].",
+      "Although image 1 has higher homogeneity, it exceeds the 8% banding limit [F28,F9].",
+      "Image 7 has a homogeneity of 0.730 [F20]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 1 was not chosen because it is above the banding limit [F27].",
+      "Image 8 was not chosen because it has more banding than image 7 [F24,F15].",
+      "Image 6 was not chosen because it has less even and more banding than image 7 [F23,F15]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 7 is the second most homogeneous candidate, closely following image 4 [F10].",
+     "reason": "says which image came second; name only the first choice of each tool"
+    }
+   ]
+  },
+  {
+   "case": "P03",
+   "image": 6,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 6 [F8].",
+      "The banding detector favours image 7 [F9].",
+      "Image 6 has a homogeneity of 0.832 [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 is ranked first by homogeneity [F4].",
+      "Although image 7 has less banding, image 6 has higher homogeneity [F17,F13].",
+      "The choice is settled by the homogeneity ranking because image 6 is first [F4,F8].",
+      "Image 6 has 0.6% of the heart muscle banded, which is below the 8% limit [F14,F19]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 was not chosen because it has slightly less even signal than image 6 [F17,F13].",
+      "Image 5 was not chosen because it has slightly less even signal and more banding than image 6 [F16,F13,F14].",
+      "Image 5 and image 7 are acceptable, but image 6 is ranked first by homogeneity [F12,F4]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Although image 7 has less banding, image 6 has the best signal evenness [F17,F13].",
+     "reason": "comparative 'best' without a ranking fact"
+    },
+    {
+     "sentence": "Both image 5 and image 7 are within the banding limit, but image 6 has the best homogeneity [F12,F4].",
+     "reason": "image 5 does not have the highest homogeneity"
+    }
+   ]
+  },
+  {
+   "case": "P04",
+   "image": 6,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 6 [F7].",
+      "The banding detector favours image 7 [F8].",
+      "Image 6 has a homogeneity of 0.768 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 has 2.0% of the heart muscle banded [F13].",
+      "Image 7 has 1.6% of the heart muscle banded [F16].",
+      "Image 6 has a homogeneity of 0.768 [F12].",
+      "Image 7 has a homogeneity of 0.767 [F16]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 has slightly less even signal and slightly less banding than image 6 [F12,F16].",
+      "Image 5 has less even signal and more banding than image 6 [F12,F13,F15].",
+      "Image 6 is within the banding limit [F13,F18]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 7 has slightly less even signal and slightly less banding than image 6 [F16].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 5 has less even signal and more banding than image 6 [F15].",
+     "reason": "image 6 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 6 is within the banding limit [F18].",
+     "reason": "image 6 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P05",
+   "image": 6,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 4, while the banding detector favours image 6 [F7,F8].",
+      "Image 4 has a homogeneity of 0.746 and 3.9% of the heart muscle banded [F12].",
+      "Image 6 has a homogeneity of 0.704 and 2.4% of the heart muscle banded [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Although image 4 has more even signal, image 6 has less banding [F12,F13].",
+      "The banding detector settles the choice for image 6 because it has the lowest banded fraction among the candidates [F8,F11]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 4 was not chosen because it has more banding than image 6 [F12,F13].",
+      "Image 5 was not chosen because it is above the banding limit [F20,F24].",
+      "Image 7 was not chosen because it is above the banding limit [F21,F24]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 6 is the only image within the banding limit [F16,F24].",
+     "reason": "says only one image qualifies; the images within the limit are [4, 6]"
+    },
+    {
+     "sentence": "Image 6 is the only acceptable image [F16].",
+     "reason": "says only one image qualifies; the images within the limit are [4, 6]"
+    }
+   ]
+  },
+  {
+   "case": "P06",
+   "image": 9,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 9 [F7,F8].",
+      "Image 9 has a homogeneity of 0.815 and 0.4% of the heart muscle banded [F12,F13].",
+      "Image 9 is ranked first by homogeneity and first by heart muscle banded [F3,F19]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "The choice is settled because image 9 has the best signal evenness and the least dark banding among the acceptable images [F11,F12,F13]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 4 was not chosen because 34.0% of its heart muscle is banded, which is above the limit [F5,F18]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 9 is the only image that is top-ranked by both the homogeneity measure and the banding detector [F3,F19].",
+     "reason": "says only one image qualifies; the images within the limit are [8, 9, 10, 11]"
+    },
+    {
+     "sentence": "Although image 10 has a homogeneity of 0.803, image 9 has a higher homogeneity of 0.815 [F12,F16].",
+     "reason": "a sentence with a decimal number or percentage must name exactly one image"
+    },
+    {
+     "sentence": "Image 9 has less banding than image 10, with 0.4% banded compared to 1.3% [F13,F16].",
+     "reason": "a sentence with a decimal number or percentage must name exactly one image"
+    },
+    {
+     "sentence": "Image 10 was not chosen because it has slightly less even signal and slightly more banding than image 9 [F16].",
+     "reason": "image 9 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 8 was not chosen because it has less even signal and more banding than image 9 [F15].",
+     "reason": "image 9 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P07",
+   "image": 4,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 4 [F7,F8].",
+      "Image 4 has a homogeneity of 0.699 and 6.9% of the heart muscle banded [F12].",
+      "Image 3 has a homogeneity of 0.627 and 12.5% of the heart muscle banded [F19]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 4 is the only image below the 8% banding limit [F9,F15].",
+      "Although image 4 has the highest homogeneity, it is the only acceptable option [F3,F15]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 3 was not chosen because it has 12.5% of the heart muscle banded [F19].",
+      "Image 5 was not chosen because it has 8.4% of the heart muscle banded [F20]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "The choice is settled because image 4 is the only candidate that meets the banding requirement [F10,F11].",
+     "reason": "says only one image qualifies; the images within the limit are [4]"
+    },
+    {
+     "sentence": "Image 3 was not chosen because it has more banding than image 4 [F19].",
+     "reason": "image 4 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 5 was not chosen because it has more banding than image 4 [F20].",
+     "reason": "image 4 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 4 is the only candidate image available for selection [F10,F11].",
+     "reason": "says only one image qualifies; the images within the limit are [4]"
+    }
+   ]
+  },
+  {
+   "case": "P08",
+   "image": 9,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 9 [F7,F8].",
+      "Image 9 has a homogeneity of 0.845 and 0.6% of the heart muscle banded [F12,F13]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 9 is ranked first by homogeneity and has the lowest heart muscle banded [F3,F19]."
+     ]
+    },
+    "alternatives": {
+     "by": "template",
+     "sentences": [
+      "Image 8 has homogeneity 0.721 with 2.1% of the heart muscle banded [F15].",
+      "Image 10 has homogeneity 0.711 with 3.6% of the heart muscle banded [F16]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 9 is the only image within the banding limit [F11,F18].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9, 10, 11]"
+    },
+    {
+     "sentence": "Although image 8 and image 10 are within the banding limit, image 9 has less banding and more even signal [F15,F16].",
+     "reason": "image 9 is not in the cited facts"
+    },
+    {
+     "sentence": "The choice is settled because image 9 is the only acceptable image [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9, 10, 11]"
+    },
+    {
+     "sentence": "Image 8 has less even signal and more banding than image 9 [F15].",
+     "reason": "image 9 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 10 has less even signal and more banding than image 9 [F16].",
+     "reason": "image 9 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P09",
+   "image": 9,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 9 [F7,F8].",
+      "Image 9 has a homogeneity of 0.861 and 0.0% of the heart muscle banded [F12,F13].",
+      "Image 10 has a homogeneity of 0.860 and 1.3% of the heart muscle banded [F16]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 9 is ranked first by homogeneity and has the lowest heart muscle banded [F3,F19].",
+      "Although image 10 is also acceptable, image 9 has less banding and slightly higher homogeneity [F11,F16]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 10 was not chosen because it has more banding and less even signal than image 9 [F16,F12,F13].",
+      "Image 8 was not chosen because it has less even signal than image 9 [F15,F12]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "The choice is settled because image 9 meets the banding limit with the best signal evenness [F18,F12].",
+     "reason": "the banding limit did not settle it: every image the tools named is within the limit"
+    },
+    {
+     "sentence": "Image 10 was not chosen because it has more banding and less even signal than image 9 [F16].",
+     "reason": "image 9 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 8 was not chosen because it has less even signal than image 9 [F15].",
+     "reason": "image 9 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 9 is chosen because it has the highest homogeneity and the lowest banding among the acceptable images [F3,F19,F11].",
+     "reason": "image 9 does not have the most banding"
+    }
+   ]
+  },
+  {
+   "case": "P10",
+   "image": 8,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 8 [F7].",
+      "The banding detector favours image 9 [F8].",
+      "Image 8 has a homogeneity of 0.671 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Although image 9 has less banding, image 8 has higher homogeneity [F16,F12]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 has less even signal and more banding than image 8 [F15,F12,F13].",
+      "Image 9 has less even signal than image 8 [F16,F12]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 8 is the only image within the banding limit [F11,F18].",
+     "reason": "says only one image qualifies; the images within the limit are [7, 8, 9]"
+    },
+    {
+     "sentence": "The choice is settled because image 8 is the only acceptable image [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [7, 8, 9]"
+    },
+    {
+     "sentence": "Image 8 is the only image in the list of acceptable images [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [7, 8, 9]"
+    },
+    {
+     "sentence": "The choice is settled because image 8 is the only image in the acceptable list [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [7, 8, 9]"
+    }
+   ]
+  },
+  {
+   "case": "P11",
+   "image": 7,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 7 [F7,F8].",
+      "Image 7 has a homogeneity of 0.816 and 0.0% of the heart muscle banded [F12,F13].",
+      "Image 6 has a homogeneity of 0.776 and 3.8% of the heart muscle banded [F15]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 is ranked first by homogeneity and has the lowest heart muscle banded [F3,F19].",
+      "Although image 6 is also acceptable, image 7 has less banding and more even signal [F11,F15]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 was not chosen because it has less even signal and more banding than image 7 [F12,F13,F15].",
+      "Image 8 was not chosen because it has less even signal and more banding than image 7 [F12,F13,F16]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "The choice is settled because image 7 is the only image with 0.0% banding among the top candidates [F13,F19].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9]"
+    },
+    {
+     "sentence": "Image 6 was not chosen because it has less even signal and more banding than image 7 [F15].",
+     "reason": "image 7 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 8 was not chosen because it has less even signal and more banding than image 7 [F16].",
+     "reason": "image 7 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 7 is the only image within the banding limit that has 0.0% banding [F13,F18].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9]"
+    }
+   ]
+  },
+  {
+   "case": "P12",
+   "image": 7,
+   "route": "deterministic",
+   "written_by": "template",
+   "requests": 0,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "template",
+     "sentences": [
+      "The homogeneity measure favours image 7 [F7].",
+      "The banding detector favours image 7 [F8].",
+      "Image 7 has the most even signal over the heart muscle, with homogeneity 0.793 [F12,F3].",
+      "0.0% of the heart muscle in image 7 lies inside a dark band [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "template",
+     "sentences": [
+      "The tools agree on image 7 [F7,F8].",
+      "The offset of image 7 is 50.0 Hz away from the offsets at which heart pixels go dark [F14]."
+     ]
+    },
+    "alternatives": {
+     "by": "template",
+     "sentences": [
+      "Image 6 has homogeneity 0.671 with 2.7% of the heart muscle banded [F15].",
+      "Image 8 has homogeneity 0.725 with 0.7% of the heart muscle banded [F16]."
+     ]
+    }
+   },
+   "refused": []
+  },
+  {
+   "case": "P13",
+   "image": 11,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "Image 11 has a homogeneity of 0.779 [F12].",
+      "Image 11 has 1.3% of the heart muscle banded [F13].",
+      "The homogeneity measure and the banding detector both favour image 11 [F7,F8]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 11 is ranked first by homogeneity and has the lowest heart muscle banded [F3,F19].",
+      "Image 11 is acceptable because its banding is below the limit [F11,F18].",
+      "Image 11 is one of the acceptable images and is ranked first by homogeneity [F11,F3]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 10 has a homogeneity of 0.741 and 5.3% of the heart muscle banded [F15].",
+      "Image 12 has a homogeneity of 0.649 and 11.4% of the heart muscle banded [F16].",
+      "Image 12 is above the banding limit [F20]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 11 is the only image within the banding limit that is also ranked first by homogeneity [F11,F18,F3].",
+     "reason": "says only one image qualifies; the images within the limit are [10, 11]"
+    },
+    {
+     "sentence": "Image 10 has less even signal and more banding than image 11 [F15].",
+     "reason": "image 11 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 12 has less even signal and more banding than image 11 [F16].",
+     "reason": "image 11 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P14",
+   "image": 5,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "Image 5 has a homogeneity of 0.677 [F12].",
+      "Image 5 has 0.0% of the heart muscle banded [F13].",
+      "The homogeneity measure and the banding detector both favour image 5 [F7,F8]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 5 is ranked first by homogeneity and has the lowest heart muscle banded [F3,F19].",
+      "Image 5 is acceptable because its banding is below the limit [F11,F18]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 is above the banding limit [F20]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 5 is the only image within the banding limit that is also ranked first by homogeneity [F11,F18,F3].",
+     "reason": "says only one image qualifies; the images within the limit are [3, 4, 5]"
+    },
+    {
+     "sentence": "Image 4 has less even signal and slightly more banding than image 5 [F15].",
+     "reason": "image 5 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 6 has less even signal and more banding than image 5 [F16].",
+     "reason": "image 5 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P15",
+   "image": 9,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 1,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 9 [F7].",
+      "The banding detector favours image 7 [F8].",
+      "Image 9 has a homogeneity of 0.847 [F22].",
+      "Image 9 has 0.9% of the heart muscle banded [F23]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 9 has the highest homogeneity among the candidates [F10].",
+      "Image 9 has a banded fraction of 0.9%, which is below the 8% limit [F16, F9].",
+      "Although the banding detector favours image 7, image 9 has higher homogeneity [F8, F10].",
+      "Image 9 is ranked first by homogeneity and second by banding [F10, F11]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 has slightly less even signal and slightly less banding than image 9 [F14, F16].",
+      "Image 8 has slightly less even signal and slightly more banding than image 9 [F15, F16].",
+      "Image 10 has less even signal and slightly more banding than image 9 [F17, F16]."
+     ]
+    }
+   },
+   "refused": []
+  },
+  {
+   "case": "P16",
+   "image": 10,
+   "route": "deterministic",
+   "written_by": "template",
+   "requests": 0,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "template",
+     "sentences": [
+      "The homogeneity measure favours image 10 [F7].",
+      "The banding detector favours image 9 [F8].",
+      "Image 10 has the most even signal over the heart muscle, with homogeneity 0.862 [F12,F3].",
+      "0.7% of the heart muscle in image 10 lies inside a dark band [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "template",
+     "sentences": [
+      "The tools point to neighbouring images, which counts as agreement, so the image with the more even signal is kept [F7,F8,F3].",
+      "The offset of image 10 is 25.0 Hz away from the offsets at which heart pixels go dark [F14]."
+     ]
+    },
+    "alternatives": {
+     "by": "template",
+     "sentences": [
+      "Image 9 has homogeneity 0.859 with 0.2% of the heart muscle banded [F15].",
+      "Image 11 has homogeneity 0.503 with 16.9% of the heart muscle banded [F16]."
+     ]
+    }
+   },
+   "refused": []
+  },
+  {
+   "case": "P17",
+   "image": 8,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 8 [F7].",
+      "The banding detector favours image 6 [F8].",
+      "Image 8 has a homogeneity of 0.858 [F16]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 8 has the highest homogeneity among the candidates [F10].",
+      "Image 8 has 0.6% of the heart muscle banded, which is below the 8% limit [F16, F9].",
+      "Image 6 has 0.0% of the heart muscle banded [F14].",
+      "Image 8 is chosen for its superior homogeneity over image 6 [F10, F14]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 has less even signal than image 8 [F14, F16].",
+      "Image 7 has less even signal and more banding than image 8 [F15, F16].",
+      "Image 9 has less even signal and more banding than image 8 [F17, F16]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Although image 6 has 0.0% of the heart muscle banded, image 8 is chosen for its superior homogeneity [F14, F10].",
+     "reason": "a sentence with a decimal number or percentage must name exactly one image"
+    }
+   ]
+  },
+  {
+   "case": "P18",
+   "image": 9,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 9 [F7].",
+      "The banding detector favours image 6 [F8].",
+      "Image 9 has a homogeneity of 0.668 and 6.9% of the heart muscle banded [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 9 is ranked highest for homogeneity among the acceptable images [F3, F16].",
+      "Although image 6 has slightly less banding, image 9 has more even signal [F12, F13].",
+      "The choice settles on image 9 because it balances acceptable banding with the best signal evenness [F10, F11]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 6 was not chosen because it has less even signal than image 9 [F12, F13].",
+      "Image 8 was not chosen because it has more banding than image 9 [F20, F13].",
+      "Image 10 was not chosen because it has more banding than image 9 [F21, F13]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 9 is the only image within the banding limit that is also ranked highest for homogeneity [F16, F3].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 9]"
+    }
+   ]
+  },
+  {
+   "case": "P19",
+   "image": 7,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 7 [F7].",
+      "The banding detector favours image 8 [F8].",
+      "Image 7 has a homogeneity of 0.781 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 is ranked first by homogeneity [F3].",
+      "Image 7 has 0.6% of the heart muscle banded [F13].",
+      "Image 8 has 0.1% of the heart muscle banded [F16].",
+      "Image 7 has a homogeneity of 0.781 [F12]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 8 has a homogeneity of 0.779 [F16].",
+      "Image 6 has a homogeneity of 0.731 [F15].",
+      "Image 6 has 2.4% of the heart muscle banded [F15]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 8 has slightly less even signal than image 7 [F16].",
+     "reason": "image 7 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 6 has less even signal than image 7 [F15].",
+     "reason": "image 7 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 6 has more banding than image 7 [F15].",
+     "reason": "image 7 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P20",
+   "image": 8,
+   "route": "deterministic",
+   "written_by": "template",
+   "requests": 0,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "template",
+     "sentences": [
+      "The homogeneity measure favours image 8 [F7].",
+      "The banding detector favours image 9 [F8].",
+      "Image 8 has the most even signal over the heart muscle, with homogeneity 0.764 [F12,F3].",
+      "4.2% of the heart muscle in image 8 lies inside a dark band [F13]."
+     ]
+    },
+    "weighing": {
+     "by": "template",
+     "sentences": [
+      "The tools point to neighbouring images, which counts as agreement, so the image with the more even signal is kept [F7,F8,F3].",
+      "The offset of image 8 is 50.0 Hz away from the offsets at which heart pixels go dark [F14]."
+     ]
+    },
+    "alternatives": {
+     "by": "template",
+     "sentences": [
+      "Image 7 has homogeneity 0.753 with 5.3% of the heart muscle banded [F15].",
+      "Image 9 has homogeneity 0.737 with 2.4% of the heart muscle banded [F16]."
+     ]
+    }
+   },
+   "refused": []
+  },
+  {
+   "case": "P21",
+   "image": 7,
+   "route": "llm",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 11, while the banding detector favours image 7 [F7, F8].",
+      "Image 7 has a heart muscle banded fraction of 0.0% and a homogeneity of 0.724 [F14].",
+      "Image 11 has a heart muscle banded fraction of 2.9% and a homogeneity of 0.731 [F17]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Although image 11 has a higher homogeneity than image 7, image 7 has a lower heart muscle banded fraction [F17, F14].",
+      "Image 7 has the lowest heart muscle banded fraction among the candidates, which is 0.0% and well below the 8% limit [F11, F14, F9].",
+      "The choice of image 7 prioritizes the absence of dark bands over the slight homogeneity advantage of image 11 [F14, F17]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 8 was not chosen because it has a heart muscle banded fraction of 2.6% and a homogeneity of 0.711 [F15].",
+      "Image 6 was not chosen because it has a heart muscle banded fraction of 6.0% and a homogeneity of 0.676 [F13]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 7 is the only candidate with a heart muscle banded fraction of 0.0%, which is below the 8% limit [F14, F9].",
+     "reason": "says only one image qualifies; the images within the limit are [5, 6, 7, 8, 10, 11, 12]"
+    }
+   ]
+  },
+  {
+   "case": "P22",
+   "image": 7,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure and the banding detector both favour image 7 [F7,F8].",
+      "Image 7 has a homogeneity of 0.848 and 0.6% of the heart muscle banded [F12,F13].",
+      "Image 6 has a homogeneity of 0.832 and 2.2% of the heart muscle banded [F15].",
+      "Image 8 has a homogeneity of 0.833 and 0.6% of the heart muscle banded [F16]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 is ranked first by homogeneity and has the lowest heart muscle banded among the top three [F3,F19].",
+      "Although image 8 has equal banding to image 7, image 7 has higher homogeneity [F12,F16]."
+     ]
+    },
+    "alternatives": {
+     "by": "template",
+     "sentences": [
+      "Image 6 has homogeneity 0.832 with 2.2% of the heart muscle banded [F15].",
+      "Image 8 has homogeneity 0.833 with 0.6% of the heart muscle banded [F16]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 7 is chosen because it has the highest homogeneity and the lowest banding among the acceptable images [F3,F11,F19].",
+     "reason": "image 7 does not have the most banding"
+    },
+    {
+     "sentence": "Image 6 was not chosen because it has less even signal and more banding than image 7 [F15].",
+     "reason": "image 7 is not in the cited facts"
+    },
+    {
+     "sentence": "Image 8 was not chosen because it has less even signal than image 7 [F16].",
+     "reason": "image 7 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P23",
+   "image": 7,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 2,
+   "error": null,
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 7 [F7].",
+      "The banding detector favours image 8 [F8].",
+      "Image 7 has a homogeneity of 0.693 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 is ranked first by homogeneity [F3].",
+      "Image 7 has 1.7% of the heart muscle banded [F13].",
+      "Image 8 has 1.5% of the heart muscle banded [F16].",
+      "Image 7 is an acceptable image [F11]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 8 has a homogeneity of 0.680 [F16].",
+      "Image 6 is above the banding limit [F20].",
+      "Image 6 has 10.5% of the heart muscle banded [F15]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 8 has slightly less even signal than image 7 [F16].",
+     "reason": "image 7 is not in the cited facts"
+    }
+   ]
+  },
+  {
+   "case": "P24",
+   "image": 9,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 9 [F7].",
+      "The banding detector favours image 8 [F8].",
+      "Image 9 has a homogeneity of 0.689 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Although image 8 has less banding, image 9 has more even signal [F15,F12]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 8 was not chosen because it has less even signal than image 9 [F15,F12].",
+      "Image 10 was not chosen because it is above the banding limit [F16,F18]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 9 is the only image within the banding limit [F11,F18].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9]"
+    },
+    {
+     "sentence": "The choice is settled because image 9 is the only acceptable image [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [6, 7, 8, 9]"
+    }
+   ]
+  },
+  {
+   "case": "P25",
+   "image": 8,
+   "route": "deterministic",
+   "written_by": "llm",
+   "requests": 1,
+   "error": "HTTPStatusError",
+   "reasoning": {
+    "evidence": {
+     "by": "llm",
+     "sentences": [
+      "The homogeneity measure favours image 8 [F7].",
+      "The banding detector favours image 7 [F8].",
+      "Image 8 has a homogeneity of 0.824 [F12]."
+     ]
+    },
+    "weighing": {
+     "by": "llm",
+     "sentences": [
+      "Although image 7 has less banding, image 8 has more even signal [F15,F12]."
+     ]
+    },
+    "alternatives": {
+     "by": "llm",
+     "sentences": [
+      "Image 7 was not chosen because it has less even signal than image 8 [F15,F12].",
+      "Image 9 was not chosen because it is above the banding limit [F16,F20]."
+     ]
+    }
+   },
+   "refused": [
+    {
+     "sentence": "Image 8 is the only image within the banding limit [F11,F18].",
+     "reason": "says only one image qualifies; the images within the limit are [5, 6, 7, 8]"
+    },
+    {
+     "sentence": "The choice is settled because image 8 is the only acceptable image [F11].",
+     "reason": "says only one image qualifies; the images within the limit are [5, 6, 7, 8]"
+    }
+   ]
+  }
+ ]
+}

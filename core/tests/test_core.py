@@ -1,3 +1,4 @@
+import json
 import io
 import random
 import zipfile
@@ -229,29 +230,113 @@ def test_analyse_block_raises():
     assert e.value.issues[0].code == "TOO_FEW"
 
 
-def test_llm_failure_falls_back_to_template(monkeypatch):
-    def boom(facts, timeout=12.0):
+def _written(writer):
+    return analyse(series_files(), segmenter=FakeSegmenter(), use_llm=True, use_arbitration=False, writer=writer).report
+
+
+def _ids(user):
+    """The fact IDs a model would read in the prompt."""
+    facts = json.loads(user)["facts"]
+    pick = next(f["id"] for f in facts if f["fact"] == "recommended image")
+    hom = next(f["id"] for f in facts if f["fact"] == "homogeneity of image 8")
+    rank = next(f["id"] for f in facts if f["fact"].startswith("images ranked by homogeneity"))
+    return pick, hom, rank
+
+
+def test_llm_failure_falls_back_to_template():
+    def boom(system, user):
         raise TimeoutError
-    monkeypatch.setattr(pipeline, "llm_report", boom)
-    res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=True)
-    assert res.report.source == "template" and res.report.llm_attempted and res.report.llm_error == "TimeoutError"
+    rep = _written(boom)
+    assert rep.source == "template" and rep.llm_attempted and rep.llm_error == "TimeoutError" and rep.verifier_passed
+    assert {"evidence", "alternatives"} <= {s.key for s in rep.sections}
 
 
-def test_unverified_llm_text_never_shown(monkeypatch):
-    monkeypatch.setattr(pipeline, "llm_report", lambda facts, timeout=12.0: [
-        {"title": "Recommendation", "sentences": ["Image 8 is definitely safe for diagnosis [F1]."]}])
-    res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=True)
-    assert res.report.source == "template"
-    assert all("safe" not in s for sec in res.report.sections for s in sec.sentences)
+def test_unverified_llm_text_never_shown():
+    rep = _written(lambda s, u: json.dumps({"evidence": ["Image 8 is definitely safe for diagnosis [F1]."],
+                                            "weighing": [], "alternatives": []}))
+    assert rep.source == "template" and rep.llm_rounds == 2 and rep.failed_claims
+    assert all("safe" not in s for sec in rep.sections for s in sec.sentences)
 
 
-def test_verified_llm_text_is_shown(monkeypatch):
-    def good(facts, timeout=12.0):
-        pick = next(f for f in facts if f.kind == "pick")
-        return [{"title": "Recommendation", "sentences": [f"Use image {pick.value} [{pick.id}]."]}]
-    monkeypatch.setattr(pipeline, "llm_report", good)
-    res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=True)
-    assert res.report.source == "llm"
+def test_reasoning_leaves_the_last_requests_of_the_day_to_arbitration(monkeypatch):
+    from cinescout_core import arbitrate
+    monkeypatch.setattr(pipeline, "groq_call", lambda t: pytest.fail("must not call the LLM"))
+    arbitrate._note_quota({"x-ratelimit-remaining-requests": "3"})
+    try:
+        rep = _written(None)
+        assert rep.source == "template" and "quota" in rep.llm_error
+        monkeypatch.setattr(arbitrate.time, "time", lambda: arbitrate._quota[1] + 3600)
+        assert not arbitrate.quota_is_low()
+    finally:
+        arbitrate._quota = None
+
+
+def test_one_refused_sentence_does_not_cost_a_second_request():
+    asked = []
+
+    def writer(system, user):
+        asked.append(1)
+        pick, hom, rank = _ids(user)
+        ok = f"Image 8 has the highest homogeneity [{pick},{hom},{rank}]."
+        return json.dumps({"evidence": [ok, f"Image 3 has the highest homogeneity [{pick},{rank}]."], "weighing": [ok],
+                           "alternatives": [ok]})
+    rep = _written(writer)
+    assert rep.source == "llm" and len(asked) == 1 and len(rep.failed_claims) == 1
+
+
+def test_llm_repairs_a_refused_sentence_and_the_rest_stays_template():
+    asked = []
+
+    def writer(system, user):
+        asked.append(user)
+        pick, hom, rank = _ids(user)
+        n = 8 if len(asked) > 1 else 3      # the first draft credits the wrong image
+        return json.dumps({"evidence": [f"Image {n} has the highest homogeneity [{pick},{hom},{rank}]."],
+                           "weighing": [f"Image 8 was chosen because its signal is the most even [{pick},{rank}]."],
+                           "alternatives": []})
+    rep = _written(writer)
+    by = {s.key: s for s in rep.sections}
+    assert rep.source == "llm" and rep.llm_rounds == 2 and rep.model
+    assert by["evidence"].source == by["weighing"].source == "llm"
+    assert by["evidence"].sentences[0].startswith("Image 8")
+    assert by["alternatives"].source == by["recommendation"].source == "template"
+    assert any("Image 3" in f.sentence for f in rep.failed_claims) and "rejected_sentences" in asked[1]
+
+
+def test_hz_values_are_not_given_to_the_reasoning_llm():
+    seen = []
+    _written(lambda s, u: seen.append(u) or "{}")
+    assert "Hz" not in seen[0] and "Jane" not in seen[0] and "image_png" not in seen[0]
+
+
+@pytest.mark.parametrize("sentence, problem", [
+    ("Image 7 has homogeneity {h8} [F1].", "not a measurement of image 7"),
+    ("Image 7 has more even signal than image 8 [F1].", "wrong way round"),
+    ("Image 8 was chosen although its signal is less even than that of image 7 [F1].", "wrong way round"),
+    ("Image 7 has a higher homogeneity [F1].", "wrong way round"),
+    ("Image 8 is the only image within the limit [F1].", "only one image"),
+    ("The neural ranker also favours image 8 [F1].", "did not vote"),
+    ("The banding detector ranked image 8 first [F1].", "named image 7"),
+    ("Both tools agree on image 8 [F1].", "did not name the same"),
+    ("Image 2 is within the banding limit [F1].", "above the banding limit"),
+    ("We recommend image 7 [F1].", "recommended image is 8"),
+    ("Image 8 has the most even signal, at +25 Hz [F1].", "Hz"),
+])
+def test_reasoning_must_agree_with_the_measurements(sentence, problem):
+    from cinescout_core.reason import check_reasoning
+    rows = _rows()[1]
+    h8 = f"{next(r.homogeneity for r in rows if r.image_no == 8):.3f}"
+    # One fact that "covers" every image and number, so only the stricter reasoning rules can object.
+    fact = Fact("F1", "rank_homogeneity", "everything", [x for r in rows for x in (r.homogeneity, r.banded_fraction)] + [25],
+                "", [r.image_no for r in rows])
+    votes = {"homogeneity": 8, "banding": 7}
+    why = check_reasoning(sentence.format(h8=h8), {"F1": fact}, rows, votes, 8, 0.08, True)
+    assert why and problem in why
+    ok = ["Although image 7 has less banding than image 2, image 8 has the most even signal [F1].",
+          "Image 2 has more banding than image 8 and is above the banding limit [F1].",
+          f"Image 8 has homogeneity {h8} [F1].", "Image 7 has less even signal than image 8 [F1].",
+          "The homogeneity measure favours image 8, while the banding detector favours image 7 [F1]."]
+    assert [check_reasoning(x, {"F1": fact}, rows, votes, 8, 0.08, True) for x in ok] == [None] * 5
 
 
 def test_missing_image_caveat_passes_verifier():  # Patient-BVE type: instance 1 absent
@@ -331,3 +416,16 @@ def test_neural_needs_its_weights(monkeypatch, tmp_path):
     monkeypatch.setenv("NEURAL_WEIGHTS", str(tmp_path / "none.pt"))
     cfg = load_config()
     assert not pipeline.neural_available(cfg) and not pipeline.neural_default(cfg)
+
+
+def test_missing_citations_are_completed_but_claims_are_still_checked():
+    from cinescout_core.reason import check_reasoning, complete_citations
+    _, sel, facts = _facts()
+    rows = _rows()[1]
+    by, nb = {f.id: f for f in facts}, next(f for f in facts if f.kind == "neighbour")
+    n = nb.images[0]
+    check = lambda s: check_reasoning(complete_citations(s, facts, 8), by, rows, {}, 8, None, True)  # noqa: E731
+    good = f"Image {n} has less even signal than image 8 [{nb.id}]."
+    assert check_reasoning(good, by, rows, {}, 8, None, True) and check(good) is None
+    assert "wrong way" in check(f"Image {n} has more even signal than image 8 [{nb.id}].")
+    assert check("Image 8 was chosen.") == "no fact cited"

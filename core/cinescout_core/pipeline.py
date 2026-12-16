@@ -12,14 +12,15 @@ import numpy as np
 from pydantic import BaseModel
 
 from . import __version__
-from .explain import build_evidence, build_facts, template_report, llm_enabled, llm_report, Fact
-from .arbitrate import Decision, LLMFn, decide
+from .explain import build_evidence, build_facts, template_report, llm_enabled, Fact, SECTIONS
+from .arbitrate import Decision, LLMFn, decide, groq_call, llm_model, quota_is_low
 from .ingest import Issue as _Issue, IngestError, read_series
 from .measure import measure, offsets_for, myo_found, myo_mask
 from .render import (render_image, render_overlay, render_null_map, render_agreement, render_labels, heart_box,
                      series_window, body_mask)
 from .segment import Segmenter, LV, RV
 from .select import load_config, select, fingerprint_mismatches, is_configured_sweep
+from .reason import write_reasoning
 from .verify import verify_report
 
 log = logging.getLogger(__name__)
@@ -99,16 +100,20 @@ class FailedClaimOut(BaseModel):
 
 
 class ReportSection(BaseModel):
+    key: Literal["recommendation", "evidence", "weighing", "alternatives", "ruled_out", "limits"]
     title: str
     sentences: list[str]
+    source: Literal["llm", "template"] = "template"
 
 
 class Report(BaseModel):
-    source: Literal["llm", "template"]
+    source: Literal["llm", "template"]     # llm: at least one reasoning section was written by the LLM
     sections: list[ReportSection]
     verifier_passed: bool
-    failed_claims: list[FailedClaimOut]
+    failed_claims: list[FailedClaimOut]    # sentences the checker refused; they are not in `sections`
     llm_attempted: bool
+    llm_rounds: int = 0                    # 2 = the LLM had to repair its first draft
+    model: Optional[str] = None
     llm_error: Optional[str] = None
 
 
@@ -168,8 +173,9 @@ def _issue(i: _Issue) -> Issue:
 def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = lambda s: None,
             segmenter: Segmenter | None = None, use_llm: bool | None = None,
             arbiter: LLMFn | None = None, use_arbitration: bool | None = None,
-            neural_scores: dict[int, float] | None = None, neural: bool | None = None) -> AnalysisResult:
-    """use_llm: LLM report writer (default: LLM_REPORT_ENABLED). use_arbitration: LLM arbitrator
+            neural_scores: dict[int, float] | None = None, neural: bool | None = None,
+            writer: LLMFn | None = None) -> AnalysisResult:
+    """use_llm: let the LLM write the reasoning (default: llm_enabled()). writer: inject that LLM. use_arbitration: LLM arbitrator
     (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals).
     neural_scores: precomputed ViT+BiLSTM scores (evals); {} = no neural vote; None = see `neural`.
     neural: run the ViT+BiLSTM ranker as a third voter (default: neural_default())."""
@@ -250,8 +256,8 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     progress("explaining")
     facts = build_facts(rows, sel, sign_confirmed, missing,
                         dec.votes if dec else None, dec.candidates if dec else None, dec, limit)
-    report = _report(facts, sel, series.instance_numbers, sign_confirmed,
-                     llm_enabled() if use_llm is None else use_llm, dec)
+    report = _report(facts, rows, sel, series.instance_numbers, sign_confirmed, dec, limit,
+                     llm_enabled() if use_llm is None else use_llm, writer)
     win = series_window(series.images)
     images = []
     for img, r in zip(series.images, rows):
@@ -278,7 +284,7 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
         facts=[FactOut(**f.as_dict()) for f in facts], report=report,
         versions=Versions(app=__version__, selector=f"{cfg['method']}-v{cfg['version']}",
                           selector_hash=cfg["hash"], model=seg.checkpoint.name,
-                          report="llm-v1" if report.source == "llm" else "template-v1"),
+                          report="llm-v2" if report.source == "llm" else "template-v2"),
         timings_s=T,
         decision=DecisionOut(**dec.as_dict()) if dec else None,
         segmentation=segmentation,
@@ -318,27 +324,30 @@ def _neural_scores(images, image_numbers) -> dict[int, float] | None:
 _RANKER = None
 
 
-def _report(facts: list[Fact], sel, image_numbers, sign_confirmed, use_llm: bool, dec=None) -> Report:
-    err = None
-    if use_llm:
-        try:
-            sections = llm_report(facts)
-            failed = verify_report(sections, facts, image_numbers, sign_confirmed)
-            if not failed:
-                return Report(source="llm", sections=[ReportSection(**s) for s in sections],
-                              verifier_passed=True, failed_claims=[], llm_attempted=True)
-            err = f"verifier rejected {len(failed)} sentence(s)"
-            log.info("LLM report rejected: %s", [f.reason for f in failed])
-        except Exception as e:  # timeout, HTTP, JSON, schema -> template
-            err = type(e).__name__
+def _report(facts: list[Fact], rows, sel, image_numbers, sign_confirmed, dec, limit, use_llm: bool,
+            writer: LLMFn | None) -> Report:
+    """Template report; the LLM replaces the reasoning sections where its sentences pass the checker."""
     sections = template_report(facts, sel, dec)
     failed = verify_report(sections, facts, image_numbers, sign_confirmed)
     if failed:  # never show an unverified sentence, even from the template
         log.error("Template failed verification: %s", [f.as_dict() for f in failed])
         bad = {f.sentence for f in failed}
-        sections = [{"title": s["title"], "sentences": [x for x in s["sentences"] if x not in bad]}
-                    for s in sections]
-    return Report(source="template", sections=[ReportSection(**s) for s in sections if s["sentences"]],
-                  verifier_passed=not failed,
-                  failed_claims=[FailedClaimOut(**f.as_dict()) for f in failed],
-                  llm_attempted=use_llm, llm_error=err)
+        sections = [{**s, "sentences": [x for x in s["sentences"] if x not in bad]} for s in sections]
+    passed, rounds, err, by_llm = not failed, 0, None, False
+    ask = use_llm and sel.image_no is not None and not sel.abstain
+    if ask and writer is None and quota_is_low():
+        err = "daily LLM quota nearly used; kept for arbitration"
+    elif ask:
+        r = write_reasoning(facts, rows, sign_confirmed, sel.image_no, dec, limit, writer or groq_call(20))
+        rounds, err, by_llm = r.rounds, r.error, bool(r.steps)
+        failed += r.removed
+        done = {s["key"]: s for s in sections}
+        for k, sents in r.steps.items():
+            done[k] = {"key": k, "title": SECTIONS[k], "sentences": sents, "source": "llm"}
+        sections = [done[k] for k in SECTIONS if k in done]
+        if not by_llm and err is None:
+            err = "no sentence passed the checker"
+    return Report(source="llm" if by_llm else "template",
+                  sections=[ReportSection(**s) for s in sections if s["sentences"]], verifier_passed=passed,
+                  failed_claims=[FailedClaimOut(**f.as_dict()) for f in failed], llm_attempted=ask, llm_error=err,
+                  llm_rounds=rounds, model=(llm_model() if writer is None else "injected") if by_llm else None)

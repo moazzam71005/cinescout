@@ -1,4 +1,4 @@
-"""FactSheet, deterministic template report, and the optional LLM writer (D20).
+"""FactSheet and the deterministic template report (D20). The LLM's reasoning is in reason.py.
 
 The report is a list of sections; each section is a list of sentences; every
 sentence cites the facts it relies on as [F1] or [F3,F5]. The verifier
@@ -6,12 +6,9 @@ sentence cites the facts it relies on as [F1] or [F3,F5]. The verifier
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 from dataclasses import dataclass, asdict, field
-
-import httpx
 
 from .measure import ImageMetrics
 from .select import Selection
@@ -23,7 +20,15 @@ GLOSSARY = {
     "window": "neighbouring images whose homogeneity is within 5% of the best; all are acceptable.",
 }
 
-SECTIONS = ("Recommendation", "Why this image", "Why not the neighbours", "Caveats")
+SECTIONS = {
+    "recommendation": "Recommendation",
+    "evidence": "What each tool found",
+    "weighing": "How the evidence fits together",
+    "alternatives": "Why not the other images",
+    "ruled_out": "Images ruled out",
+    "limits": "Limits of this result",
+}
+REASONING = ("evidence", "weighing", "alternatives")   # the parts the LLM writes when it is available
 
 
 @dataclass
@@ -122,6 +127,21 @@ def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
                 [round(r.homogeneity, 3), round(r.banded_fraction, 3)], "", [r.image_no])
     if decision is not None:
         add("decision", "how the image was chosen", decision.route, "", [])
+    if limit is not None and _f(F, "rule") is None:
+        add("rule", "banded fraction limit for an acceptable image", limit, "", [])
+    low = sorted(valid, key=lambda r: (r.banded_fraction, -r.homogeneity))[:3]
+    add("rank_banding", "images ranked by banded fraction (lowest first, top 3)", [r.image_no for r in low], "",
+        [r.image_no for r in low])
+    if limit is not None:
+        out = [r.image_no for r in valid if r.banded_fraction > limit]
+        add("ruled_out", "images above the banding limit", out, "", out)
+    known = {f.images[0] for f in F if f.kind in ("candidate", "neighbour")} | {sel.image_no}
+    for v in votes or []:
+        if v.enabled and v.image_no not in known:
+            r = by[v.image_no]
+            known.add(v.image_no)
+            add("voted", f"image {r.image_no}: homogeneity and banded fraction",
+                [round(r.homogeneity, 3), round(r.banded_fraction, 3)], "", [r.image_no])
     if sel.abstain:
         why = sel.abstain_reason or ""
         named = [int(n) for m in re.findall(r"\bimages? (\d+(?:(?:, | and )\d+)*)", why) for n in re.findall(r"\d+", m)]
@@ -133,6 +153,23 @@ def _f(facts, kind, pred=lambda f: True):
     return next((f for f in facts if f.kind == kind and pred(f)), None)
 
 
+def _section(key: str, sentences: list[str]) -> dict:
+    return {"key": key, "title": SECTIONS[key], "sentences": sentences, "source": "template"}
+
+
+def _spans(images: list[int]) -> str:
+    """[1, 2, 3, 7, 12, 13] -> "images 1 to 3, 7, 12 and 13"."""
+    runs: list[list[int]] = []
+    for n in images:
+        if runs and n == runs[-1][-1] + 1:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    parts = [p for r in runs for p in ([f"{r[0]} to {r[-1]}"] if len(r) > 2 else map(str, r))]
+    return ("images " if len(images) > 1 else "image ") + (
+        parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1])
+
+
 def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[dict]:
     """Deterministic report. Always valid by construction (and still verified)."""
     sign = _f(facts, "sign")
@@ -140,10 +177,9 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
     pick = _f(facts, "pick")
     if pick is None:
         return [
-            {"title": "Recommendation", "sentences": [f"No image is recommended; review the series manually [{ab.id}]."]},
-            {"title": "Caveats", "sentences": [
-                "The heart muscle could not be found, so banding over it was not measured "
-                f"[{ab.id}]."]},
+            _section("recommendation", [f"No image is recommended; review the series manually [{ab.id}]."]),
+            _section("limits", ["The heart muscle could not be found, so banding over it was not measured "
+                                f"[{ab.id}]."]),
         ]
     win = _f(facts, "window")
     hom = _f(facts, "homogeneity")
@@ -151,7 +187,6 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
     rank = _f(facts, "rank_homogeneity")
     worst = _f(facts, "worst_banding")
     nd = _f(facts, "null_distance")
-    nbrs = [f for f in facts if f.kind == "neighbour"]
     n = pick.value
     rec = []
     if sel.abstain:
@@ -165,39 +200,52 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
         lo, hi = win.value[0], win.value[-1]
         rec.append(f"Images {lo} to {hi} are also acceptable [{win.id}]." if lo != hi
                    else f"No neighbouring image is within the acceptable range [{win.id}].")
+
     votes = [f for f in facts if f.kind == "vote"]
-    dec_f = _f(facts, "decision")
     vids = ",".join(f.id for f in votes)
-    named = " and ".join(f"{f.label.replace(' favours image', '')} favours image {f.value}" for f in votes)
+    phrases = [f"{f.label.replace(' favours image', '')} favours image {f.value}" for f in votes]
+    named = " and ".join([", ".join(phrases[:-1]), phrases[-1]] if len(phrases) > 1 else phrases)
     route = decision.route if decision is not None else None
-    if len(votes) >= 2 and route == "llm":
-        rec.append(f"The measurements disagreed: {named} [{vids}].")
-        rec.append(f"The LLM arbitrator weighed the candidates and chose image {n} [{pick.id},{dec_f.id}].")
-    elif len(votes) >= 2 and len({f.value for f in votes}) == 1:
-        rec.append(f"The homogeneity measure and the banding detector agree on image {n} [{vids}].")
-    elif len(votes) >= 2 and decision is not None and not decision.needs_arbitration:
-        rec.append(f"The tools point to neighbouring images: {named} [{vids}].")
-    top = rank.value[0] == n
-    why = list(decision.rationale) if route == "llm" else []
-    why += [f"Image {n} has the most even signal over the heart muscle, with homogeneity "
-            f"{hom.value:.3f} [{hom.id},{rank.id}]." if top else
-            f"Image {n} has homogeneity {hom.value:.3f} [{hom.id}].",
-            f"{pct(bfm.value)} of the heart muscle in image {n} lies inside a dark band [{bfm.id}]."]
+    found = [f"{p[0].upper()}{p[1:]} [{f.id}]." for p, f in zip(phrases, votes)]
+    found.append(f"Image {n} has the most even signal over the heart muscle, with homogeneity "
+                 f"{hom.value:.3f} [{hom.id},{rank.id}]." if rank.value[0] == n else
+                 f"Image {n} has homogeneity {hom.value:.3f} [{hom.id}].")
+    found.append(f"{pct(bfm.value)} of the heart muscle in image {n} lies inside a dark band [{bfm.id}].")
+
+    weigh = []
+    if len(votes) >= 2:
+        if len({f.value for f in votes}) == 1:
+            weigh.append(f"The tools agree on image {votes[0].value} [{vids}].")
+        elif decision is not None and not decision.needs_arbitration:
+            weigh.append(f"The tools point to neighbouring images, which counts as agreement, so the image with the "
+                         f"more even signal is kept [{vids},{rank.id}].")
+        else:
+            weigh.append(f"The tools disagreed: {named} [{vids}].")
+    if route == "llm":
+        weigh.append(f"The LLM arbitrator weighed the candidates and chose image {n} "
+                     f"[{pick.id},{_f(facts, 'decision').id}].")
+        weigh += decision.rationale
     if nd is not None:
-        why.append(f"Its offset is {nd.value:.1f} Hz away from the offsets at which heart pixels go dark [{nd.id}].")
-    nb = []
-    for f in nbrs:
-        img = f.images[0]
-        nb.append(f"Image {img} has homogeneity {f.value[0]:.3f} with {pct(f.value[1])} of the heart muscle banded "
-                  f"[{f.id}].")
-    w = worst.value
-    nb.append(f"The strongest banding over the heart is in images {w[0]} and {w[1]} [{worst.id}]."
-              if len(w) > 1 else f"The strongest banding over the heart is in image {w[0]} [{worst.id}].")
+        weigh.append(f"The offset of image {n} is {nd.value:.1f} Hz away from the offsets at which heart pixels go dark "
+                     f"[{nd.id}].")
+
+    alt = [f"Image {f.images[0]} has homogeneity {f.value[0]:.3f} with {pct(f.value[1])} of the heart muscle banded "
+           f"[{f.id}]." for f in facts if f.kind == "neighbour"]
+
+    w, out, rule = worst.value, _f(facts, "ruled_out"), _f(facts, "rule")
+    ruled = []
+    if out is not None and out.value:
+        ruled.append(f"More than {rule.value * 100:g}% of the heart muscle is inside a dark band in {_spans(out.value)} "
+                     f"[{out.id},{rule.id}].")
+    elif out is not None:
+        ruled.append(f"No image is above the limit of {rule.value * 100:g}% of the heart muscle banded [{out.id},{rule.id}].")
+    ruled.append(f"The strongest banding over the heart is in images {min(w)} and {max(w)} [{worst.id}]."
+                 if len(w) > 1 else f"The strongest banding over the heart is in image {w[0]} [{worst.id}].")
+
     cav = []
     if decision is not None and decision.needs_arbitration and route != "llm" and len(votes) >= 2:
-        imgs = sorted({f.value for f in votes})
         cav.append(f"The tools disagreed ({named}) and no arbitration result was available, so the "
-                   f"homogeneity choice is shown [{vids}]." if len(imgs) > 1 else
+                   f"homogeneity choice is shown [{vids}]." if len({f.value for f in votes}) > 1 else
                    f"The banding over image {n} is borderline and no arbitration result was available [{bfm.id}].")
     if not sign.value:
         cav.append(f"The Hz values of this series are not confirmed, so use the image number rather than a Hz value [{sign.id}].")
@@ -210,39 +258,11 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
         cav.append(f"{ab.value} [{ab.id}]")
     cav.append(f"Measurements use one heart outline shared by all {_f(facts, 'count').value} images "
                f"[{_f(facts, 'count').id}].")
-    return [{"title": t, "sentences": s} for t, s in zip(SECTIONS, (rec, why, nb, cav)) if s]
-
-
-# ---------------------------------------------------------------- LLM writer
-SYSTEM = (
-    "You write a short technical note for an MRI radiographer choosing a bSSFP frequency offset. "
-    "Use ONLY the facts provided. Every sentence must end with the IDs of the facts it uses, like [F3] or [F3,F5]. "
-    "Copy numbers exactly as given (percentages may be written as value*100 with one decimal). "
-    "Do not mention diagnosis, disease, cardiac motion, cine quality over time, or safety. "
-    "Refer to images by image number. If the sign convention is not confirmed, never tell anyone to enter a Hz value. "
-    'Return JSON: {"sections":[{"title":"Recommendation","sentences":[...]},{"title":"Why this image",...},'
-    '{"title":"Why not the neighbours",...},{"title":"Caveats",...}]}'
-)
+    parts = {"recommendation": rec, "evidence": found, "weighing": weigh, "alternatives": alt, "ruled_out": ruled,
+             "limits": cav}
+    return [_section(k, v) for k, v in parts.items() if v]
 
 
 def llm_enabled() -> bool:
-    return os.environ.get("LLM_REPORT_ENABLED", "false").lower() == "true" and bool(os.environ.get("LLM_API_KEY"))
-
-
-def llm_report(facts: list[Fact], timeout: float = 12.0) -> list[dict]:
-    payload = {"facts": [f.as_dict() for f in facts], "glossary": GLOSSARY}
-    r = httpx.post(
-        os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
-        headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
-        json={"model": os.environ.get("LLM_MODEL", "qwen/qwen3.8-27b"), "temperature": 0,
-              "response_format": {"type": "json_object"},
-              "messages": [{"role": "system", "content": SYSTEM},
-                           {"role": "user", "content": json.dumps(payload)}]},
-        timeout=timeout)
-    r.raise_for_status()
-    content = r.json()["choices"][0]["message"]["content"]
-    data = json.loads(re.sub(r"^```(json)?|```$", "", content.strip()))
-    sections = data["sections"]
-    if not isinstance(sections, list) or not all("sentences" in s for s in sections):
-        raise ValueError("bad schema")
-    return sections
+    """LLM-written reasoning: on when a key is set, unless LLM_REPORT_ENABLED=false."""
+    return os.environ.get("LLM_REPORT_ENABLED", "true").lower() == "true" and bool(os.environ.get("LLM_API_KEY"))
