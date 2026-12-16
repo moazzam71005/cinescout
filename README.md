@@ -120,6 +120,7 @@ cd api && pytest -q
 cd web && npm run lint && npm test && npm run e2e     # lint, unit tests + Playwright flows against a recorded synthetic fixture
 python evals/run_eval.py --data <1st_cohort_SAX dir> --gt <GT xlsx> [--seg-golden <research repo>] [--profile] [--llm]
 python evals/verify_pipeline.py --data <1st_cohort_SAX dir>   # de-identification, metrics, report checks
+python evals/make_demo_scan.py --series <one series dir>      # landing-page demo data; rerun if the selector changes
 python evals/system_test.py --data <1st_cohort_SAX dir>       # real server, real requests; build the web app first
 ```
 

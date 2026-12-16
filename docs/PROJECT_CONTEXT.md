@@ -125,6 +125,8 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    fact chips, measurement tables, the band-null map, checks, versions, doctor feedback and a printable report.
    The web app has three routes: a landing page (`#/`), a sign-in screen for the access code (`#/signin`, checked
    against `GET /api/session`), and the workspace (`#/app`) with an Upload → Analyse → Review stepper.
+   The landing page has a slider over one real scout (case P01: CineScout picks image 6, the expert picked 7) and a
+   scroll-driven scanner drawing. Their data comes from `evals/make_demo_scan.py`, so rerun it if the selector changes.
 
 ## 7. Results so far (development set, n = 25)
 
@@ -220,7 +222,7 @@ research question (below).
 | D10 | Queue ≤ 3 waiting, ≤ 50 results kept, 30-min expiry | Bounded memory on a small host |
 | D11 | v0.1 selector is parameter-free | No in-sample tuning, so the numbers are honest |
 | D12 | Window/abstain constants fixed a priori; report accuracy vs coverage | Same reason |
-| D13 | CI uses synthetic phantom DICOM only; the patient eval runs locally | No patient data on GitHub |
+| D13 | CI uses synthetic phantom DICOM only; the patient eval runs locally. One exception: the landing page shows the 13 anonymised images of case P01 (`web/public/demo/`, pixels only, no DICOM) | No DICOM or patient details on GitHub. These images were already public in the team's FreqScout repository |
 | D14 | PS3.15 de-identification; ethics/supervisor sign-off before hosting real uploads; upload only pre-anonymised series | Data governance |
 | D15 | Image number first while the sign is unconfirmed; the verifier blocks Hz instructions | A wrong-sign Hz could mislead the radiographer |
 | D16 | One owner per sub-system; cut list; feature freeze end of week 3 | Schedule risk |
