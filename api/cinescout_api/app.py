@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -91,6 +92,7 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
     app = FastAPI(title="CineScout API", version=__version__, lifespan=lifespan,
                   description="bSSFP frequency-scout offset selection with verified explanations. "
                               "Research prototype; not for clinical decisions.")
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     cfg = load_config()
 
     def default_runner(files, progress):
