@@ -66,8 +66,8 @@
 .sv-axis b { position: absolute; transform: translateX(-50%); color: var(--blue-text); font-weight: 600; }
 .sv-axis span:first-child { margin-left: -14px; } .sv-axis span:nth-child(2) { margin-right: -14px; }
 @media (max-width: 560px) {
-  .sv-stage { aspect-ratio: .92; }
-  .sv-scan { width: 150%; left: -18%; transform: translateY(-14%); }
+  .sv-stage { aspect-ratio: .9; }
+  .sv-scan { width: 150%; left: -18%; transform: translateY(-22.5%); }
   .sv-read { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.25rem; }
   .sv-verdict { grid-column: 1 / -1; order: -1; }
 }
