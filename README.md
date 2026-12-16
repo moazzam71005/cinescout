@@ -10,7 +10,7 @@ pinned: false
 
 # CineScout
 
-Upload a bSSFP **frequency-scout** series (SAX, 3 T, 13 offsets) and CineScout recommends the image with the
+Upload a bSSFP **frequency-scout** series (SAX, 3 T, one image per frequency offset) and CineScout recommends the image with the
 least banding over the heart, shows the acceptable window, and explains why — every sentence of the explanation
 is checked against the measurements before it is shown.
 
@@ -26,7 +26,7 @@ decisions, results and open questions.
 browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker (one at a time, CPU)
    ▲                                                 read + de-identify (DICOM PS3.15 basic profile)
    │ poll GET /api/analyses/{id} every 1 s           validate (series, order by InstanceNumber, protocol)
-   │ {stage, issues, result}                         LVSA U-Net consensus mask (13 images, majority vote)
+   │ {stage, issues, result}                         LVSA U-Net consensus mask (all images, majority vote)
    └──────────────────────────────────────────────── measure: homogeneity, banded fraction, band-null map
                                                      select Stage A → pick, window, abstain
                                                      tools vote → agree: keep it · disagree: LLM picks, audited
@@ -84,9 +84,13 @@ Other local measurements (12-thread laptop CPU): median analysis 7–11 s end to
 research implementation exactly (myocardium Dice 1.0 on all 25).
 
 ### Safety properties
+- A scout can have any number of offsets (5 images or more). The DICOM files do not record the offsets, so if the count
+  differs from the configured sweep (`protocol` and `fingerprint.n_images` in the selector config, 13 images by
+  default) the Hz values are marked unconfirmed and the result goes by image number. Accuracy has only been measured
+  on 13-image scouts.
 - Images are ordered by `InstanceNumber`, never filename (a missing image leaves a gap instead of shifting all labels).
 - PHI is removed in memory before any stage reads the data; uploads live in a per-job temp dir deleted after the job.
-- Offsets are shown as scanner values, following the expert's sheet (image 1 = +150 Hz, image 13 = −150 Hz); the image
+- Offsets are shown as scanner values, following the expert's sheet (image 1 = +150 Hz, then 25 Hz steps down); the image
   number is always shown too. If `sign_convention` is set back to `UNCONFIRMED`, the UI says so and the verifier
   rejects any sentence telling the user to enter a Hz value.
 - The report shown is the deterministic template unless the LLM is explicitly enabled *and* its text passes the verifier.

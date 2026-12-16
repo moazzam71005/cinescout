@@ -15,7 +15,7 @@ describe('Evidence', () => {
     const { rerender } = render(<Evidence result={make(true, false)} highlight={[]} />)
     expect(screen.getByText(/Offsets are scanner values/)).toBeTruthy()
     rerender(<Evidence result={make(false, false)} highlight={[]} />)
-    expect(screen.getByText(/the scanner sign is unconfirmed/)).toBeTruthy()
+    expect(screen.getByText(/the scanner values are unconfirmed/)).toBeTruthy()
   })
 
   it('says whether the band-null map took part in the vote', () => {

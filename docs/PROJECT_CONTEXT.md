@@ -12,8 +12,8 @@ waiting on a person see [HANDOFF.md](../HANDOFF.md).
 
 Cardiac cine MRI at 3 T uses a bSSFP sequence, which is very sensitive to magnetic-field inhomogeneity. Where the
 field is off, dark **banding artefacts** appear, and if a band crosses the heart the cine is hard to read. Before the
-cine, the radiographer runs a **frequency scout**: the same short-axis slice acquired at 13 centre-frequency offsets
-(−150 to +150 Hz in 25 Hz steps). They look at all 13 images and pick the offset where the heart is free of bands.
+cine, the radiographer runs a **frequency scout**: the same short-axis slice acquired at a set of centre-frequency
+offsets (13 in our dataset: −150 to +150 Hz in 25 Hz steps). They look at all the images and pick the offset where the heart is free of bands.
 Today this is done by eye and takes up to ~5 minutes per patient. **CineScout automates the choice** and shows the
 recommended image, the acceptable range and a short explanation whose every sentence is checked against
 measurements. When it isn't confident, it says "review manually".
@@ -42,7 +42,7 @@ in once, cleaned up and tested.
 
 - **bSSFP banding.** bSSFP signal drops to near zero at specific off-resonance frequencies. Shifting the scanner's
   centre frequency moves where those dark bands fall. The goal is to move them away from the heart.
-- **Frequency scout.** One slice, 13 single-frame images, each acquired at a different frequency offset. The DICOM
+- **Frequency scout.** One slice, a set of single-frame images (13 in our dataset), each acquired at a different frequency offset. The DICOM
   files do **not** record which offset each image used (all share the same `ImagingFrequency`). The offset comes
   from the image's position in the sweep: image *n* ↔ −150 + (n−1)·25 Hz.
 - **What "best" means.** The doctor picks the image where the myocardium (heart muscle) is uniformly bright with no
@@ -84,7 +84,7 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    basic profile + private tags), require one MR series, order by InstanceNumber, and flag missing images or
    protocol differences.
 2. **Segment:** LVSA U-Net (4 classes; label 2 = myocardium) on each image, then a per-pixel majority vote across
-   the 13 images gives one consensus heart outline. Bands corrupt single images but rarely the vote.
+   all images gives one consensus heart outline. Bands corrupt single images but rarely the vote.
 3. **Measure, per image:** *homogeneity* = 1 − coefficient of variation of myocardial signal; *banded fraction* =
    share of myocardial pixels below 60 % of the mean; *band depth*; and the *band-null map* (for each pixel, the
    offset at which it is darkest), which is shown as evidence only.

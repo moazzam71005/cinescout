@@ -59,7 +59,7 @@ export function ScanViewer() {
   }, [playing, place])
 
   const take = (p: number) => { touched.current = true; setPlaying(false); place(p) }
-  const settle = () => take(Math.round(pos.current)) // only the 13 acquired images have measurements
+  const settle = () => take(Math.round(pos.current)) // only acquired images have measurements
   const keys = (e: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
     const to = e.key === 'Home' ? 0 : e.key === 'End' ? LAST : step ? Math.round(pos.current) + step : null

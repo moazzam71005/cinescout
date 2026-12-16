@@ -330,7 +330,7 @@ function ReadPanel({ result }: { result: AnalysisResult }) {
       <dl className="kv walk-kv">
         <dt>Series</dt><dd>{result.series_label || '—'}</dd>
         <dt>Images</dt><dd>{result.n_images}</dd>
-        <dt>Sign convention</dt><dd>{p.sign_confirmed ? p.sign_convention : 'unconfirmed'}</dd>
+        <dt>Hz values</dt><dd>{p.sign_confirmed ? 'scanner values' : 'unconfirmed'}</dd>
         <dt>Missing images</dt><dd>{gaps ?? 'none'}</dd>
       </dl>
       <div className="offsets" aria-label="Image number to offset">

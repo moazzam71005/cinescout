@@ -97,12 +97,12 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
           <h2 className="headline">Before you upload</h2>
           <ul className="checklist callout">
             <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> One short-axis frequency-scout series</li>
-            <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> 13 images, −150 to +150 Hz in 25 Hz steps</li>
+            <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> The full set of frequency offsets, 5 images or more</li>
             <li><CheckCircle size={18} weight="fill" aria-hidden="true" /> Anonymised before upload</li>
           </ul>
         </div>
         <div className="card side-card">
-          <h2 className="headline">Protocol</h2>
+          <h2 className="headline">Configured sweep</h2>
           <dl className="mini-kv callout">
             <dt>Image 1 on the scanner</dt>
             <dd className="mono">{health?.protocol?.sign_convention === 'inverted' ? '+150' : '−150'} Hz</dd>
@@ -113,7 +113,7 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
               : <span className="pill warn"><LockSimple size={12} aria-hidden="true" /> unconfirmed</span>}</dd>
           </dl>
           <p className="caption">{health?.protocol?.sign_confirmed
-            ? 'From the expert ground-truth sheet. Results show the image number and the value to enter on the scanner.'
+            ? 'From the expert ground-truth sheet. Results show the image number and the value to enter on the scanner. If a scout has a different number of images, only the image number is given as confirmed.'
             : "Set on the server until the scanner's sign convention is confirmed. Use image numbers."}</p>
         </div>
         <div className="card side-card">

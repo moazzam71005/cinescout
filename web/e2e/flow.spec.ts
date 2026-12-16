@@ -65,7 +65,7 @@ test('hero → sign in → upload → analysing → result → feedback', async 
   await expect(page.getByRole('heading', { name: 'Analysing the series' })).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/2-analysing.png` })
   await expect(page.getByRole('heading', { name: 'Image 8' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText('sign unconfirmed')).toBeVisible()
+  await expect(page.getByText('Hz unconfirmed')).toBeVisible()
   await expect(page.getByText('Standard report')).toBeVisible()
   await expect(page.getByLabel('Image 1 missing')).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/3-result.png`, fullPage: true })

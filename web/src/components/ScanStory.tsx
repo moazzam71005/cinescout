@@ -4,7 +4,7 @@ import { fmtHz } from '../lib/format'
 
 const BEATS = [
   ['The heart goes to the centre of the magnet', 'At 3 T the field around the heart is never perfectly even, so a bSSFP scan can put dark bands across it.'],
-  ['The scanner takes 13 quick pictures', 'This is the frequency scout: the same slice each time, with the frequency moved by 25 Hz. The bands move with it.'],
+  ['The scanner takes a set of quick pictures', 'This is the frequency scout: the same slice each time, with the frequency moved one step. The bands move with it.'],
   ['CineScout proposes one', `For this patient it is image ${demo.pick}. The full CINE scan then uses that offset.`],
 ]
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
@@ -62,7 +62,7 @@ export function ScanStory() {
     <section className="story" id="how" ref={root} aria-labelledby="h-story">
       <div className="story-pin">
         <div className="story-copy">
-          <h2 className="ld-h2" id="h-story">Thirteen pictures before the real scan</h2>
+          <h2 className="ld-h2" id="h-story">A set of pictures before the real scan</h2>
           <ol>
             {BEATS.map(([t, d], i) => <li key={t} className={i === beat ? 'on' : ''}><h3>{t}</h3><p>{d}</p></li>)}
           </ol>
@@ -88,7 +88,7 @@ export function ScanStory() {
             <line className="st-iso" x1="716" x2="716" y1="62" y2="336" />
             <g className="st-move st-heart"><circle cx="246" cy="-25" r="15" /><circle cx="246" cy="-25" r="5" /></g>
           </svg>
-          <ol className="st-scouts" aria-label="The 13 scout images">
+          <ol className="st-scouts" aria-label="The scout images" style={{ '--count': demo.images.length } as CSSProperties}>
             {demo.images.map((d, i) => (
               <li key={d.no} className={i === PICK ? 'pick' : ''} style={{ '--i': i } as CSSProperties}>
                 <span><img src={srcOf(d.no)} alt={`Image ${d.no}, ${fmtHz(d.hz)}`} width={520} height={640} decoding="async" /></span>

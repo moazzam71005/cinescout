@@ -56,7 +56,7 @@ export function Evidence({ result, highlight }: { result: AnalysisResult; highli
               ✓ = acceptable window. Homogeneity = 1 − coefficient of variation over the heart muscle.{' '}
               {result.protocol.sign_confirmed
                 ? 'Offsets are scanner values.'
-                : 'Offsets follow the image order; the scanner sign is unconfirmed.'}
+                : 'Offsets follow the image order; the scanner values are unconfirmed.'}
             </p>
           </div>
         )}

@@ -64,10 +64,10 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
                 {!result.protocol.sign_confirmed && (
                   <span className="tip">
                     <span className="pill warn" tabIndex={0} aria-describedby="sign-tip">
-                      <Question size={12} aria-hidden="true" /> sign unconfirmed
+                      <Question size={12} aria-hidden="true" /> Hz unconfirmed
                     </span>
                     <span role="tooltip" id="sign-tip">
-                      The scanner's sign convention hasn't been confirmed. Use the image number, not the Hz value.
+                      The Hz values of this series aren't confirmed. Use the image number, not the Hz value.
                     </span>
                   </span>
                 )}

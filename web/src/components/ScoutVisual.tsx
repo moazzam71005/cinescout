@@ -1,9 +1,9 @@
-// Schematic bSSFP short-axis slice (mid-ventricle) and the 13-offset scout strip.
+// Schematic bSSFP short-axis slice (mid-ventricle) and an example scout strip.
 // Drawn procedurally — not patient data. Each frame shares one anatomy; only the
 // off-resonance bands move with the offset, as they do on the scanner.
 import { useId } from 'react'
 
-const N = 13
+const N = 13 // frames in the drawing; a real scout can have any number (.sv-cursor steps match this)
 const BEST = 7 // 0-based → image 8
 const CELL = 64
 const GAP = 8
@@ -86,7 +86,7 @@ export function ScoutVisual({ scanning = false }: { scanning?: boolean }) {
 
   return (
     <svg className={`scout-visual${scanning ? ' scanning' : ''}`} viewBox={`-8 -8 ${W + 16} ${top + H + 34}`}
-         role="img" aria-label="Schematic: thirteen frequency offsets of one short-axis slice; the dark bands move with the offset, and homogeneity peaks at image 8">
+         role="img" aria-label="Schematic: a set of frequency offsets of one short-axis slice; the dark bands move with the offset, and homogeneity peaks at image 8">
       <Defs p={p} />
       <rect x={winX0} y={-6} width={winX1 - winX0} height={top + H + 8} rx={10} className="sv-window" />
       {Array.from({ length: N }, (_, i) => (
