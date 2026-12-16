@@ -11,9 +11,11 @@ type Props = {
   submitting: boolean
   problem?: { issues?: Issue[]; message?: string; retry?: boolean }
   health?: Health
+  neural?: boolean // undefined = the ranker is not installed on this server
+  setNeural: (on: boolean) => void
 }
 
-export function Upload({ files, setFiles, onAnalyse, submitting, problem, health }: Props) {
+export function Upload({ files, setFiles, onAnalyse, submitting, problem, health, neural, setNeural }: Props) {
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
@@ -57,6 +59,19 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
         <input ref={input} type="file" multiple hidden onChange={(e) => take(Array.from(e.target.files ?? []))} />
         <input ref={folder} type="file" hidden {...({ webkitdirectory: '' } as object)}
                onChange={(e) => take(Array.from(e.target.files ?? []))} />
+
+        {neural !== undefined && (
+          <label className="switch-row">
+            <span>
+              <b>Neural ranker</b>
+              <span className="callout muted" id="neural-hint">
+                {neural ? 'A third tool votes on the image. Switch it off for faster results.' : 'Off. The two measurement tools vote, which is faster.'}
+              </span>
+            </span>
+            <input type="checkbox" role="switch" aria-label="Neural ranker" aria-describedby="neural-hint" checked={neural} disabled={submitting}
+                   onChange={(e) => setNeural(e.target.checked)} />
+          </label>
+        )}
 
         <div className="summary">
           <div className="row" style={{ gap: '.75rem' }}>

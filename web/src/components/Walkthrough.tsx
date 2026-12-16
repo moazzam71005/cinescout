@@ -466,7 +466,7 @@ function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: numbe
       <Chart rows={rows} value={(r) => r.homogeneity} kind="line" cur={cur} onPick={onPick}
              label="Votes on the homogeneity curve" fmt={(v) => v.toFixed(3)} markers={markers} height={140} />
       {neural && !neural.enabled && (
-        <p className="caption">The ViT + BiLSTM ranker is off by default: on held-out patients it changed little and it makes each analysis much slower.</p>
+        <p className="caption">The ViT + BiLSTM ranker did not vote in this analysis. On held-out patients it changed little, and it makes each analysis slower.</p>
       )}
     </>
   )

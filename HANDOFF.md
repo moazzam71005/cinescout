@@ -50,7 +50,7 @@ Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 
 ## Step 6 — Small things
 
-- Before a live demo, set `NEURAL_VOTER=off` in `.env`. The neural voter adds about 15–50 s per analysis.
+- Before a live demo, switch off "Neural ranker" in the workspace. It adds about 20–35 s per analysis.
 - Write the team members' names in `README.md` under "Owners".
 - Show the doctor the sign rule we took from the sheet (image 1 = +150 Hz on the scanner) and get a quick "yes".
 

@@ -154,6 +154,17 @@ footer { padding: 1rem 1.5rem 1.5rem; text-align: center; }
 .corner.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
 .corner.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
 .summary { margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.switch-row { margin-top: 1rem; padding: .9rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; cursor: pointer;
+  border-radius: 14px; background: var(--surface-1); box-shadow: 0 0 0 1px var(--line) inset; }
+.switch-row .callout { display: block; }
+.switch-row input { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 14px; cursor: inherit;
+  background: var(--surface-4); box-shadow: 0 0 0 1px var(--line-strong) inset; transition: background-color .2s; }
+.switch-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease-out); }
+.switch-row input:checked { background: var(--accent); }
+.switch-row input:checked::after { transform: translateX(20px); }
+.switch-row input:focus-visible { border-radius: 14px; }
+.switch-row:has(input:disabled) { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch-row input, .switch-row input::after { transition: none; } }
 .ws-side { display: grid; gap: 1rem; }
 .side-card { padding: 1.25rem; }
 .side-card .headline { margin-bottom: .75rem; font-size: .95rem; }

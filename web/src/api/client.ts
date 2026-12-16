@@ -46,9 +46,10 @@ export const api = {
   health: () => call<Health>('/api/health'),
   /** 204 if the stored access code is accepted, ApiError(401) if not. */
   session: () => call<void>('/api/session'),
-  create: (files: File[]) => {
+  create: (files: File[], neural?: boolean) => {
     const fd = new FormData()
     files.forEach((f) => fd.append('files', f, (f as File & { relPath?: string }).relPath ?? f.name))
+    if (neural !== undefined) fd.append('neural', String(neural))
     return call<Schemas['JobCreated']>('/api/analyses', { method: 'POST', body: fd })
   },
   status: (id: string) => call<JobStatus>(`/api/analyses/${id}`),

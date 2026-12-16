@@ -10,7 +10,7 @@ const DEFAULT_STAGES = [
   ['measuring', 'Measuring banding'], ['selecting', 'Choosing'], ['explaining', 'Writing explanation'],
 ].map(([key, label]) => ({ key, label }))
 
-export function Analysing({ status, lost, onCancel }: { status?: JobStatus; lost?: string; onCancel: () => void }) {
+export function Analysing({ status, lost, neural, onCancel }: { status?: JobStatus; lost?: string; neural?: boolean; onCancel: () => void }) {
   const stages = status?.stages ?? DEFAULT_STAGES
   const stage = status?.stage ?? 'queued'
   const idx = stages.findIndex((s) => s.key === stage)
@@ -56,6 +56,7 @@ export function Analysing({ status, lost, onCancel }: { status?: JobStatus; lost
                     <span className="aside">{warnings.length} warning{warnings.length > 1 ? 's' : ''}</span>
                   )}
                   {s.key === 'segmenting' && state === 'now' && <span className="aside">usually under 30 s</span>}
+                  {s.key === 'selecting' && state === 'now' && neural && <span className="aside">neural ranker, about 30 s</span>}
                 </li>
               )
             })}

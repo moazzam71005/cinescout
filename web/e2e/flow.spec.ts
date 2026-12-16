@@ -20,7 +20,7 @@ async function mockApi(page: Page, opts: { failCode?: boolean; restart?: boolean
   await page.route('**/api/session', (r) => r.request().headers()['x-access-code'] === 'demo'
     ? r.fulfill({ status: 204, body: '' }) : r.fulfill({ status: 401, json: { detail: "That access code didn't work." } }))
   await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, version: '0.1.0', selector: 'x', model_loaded: true,
-    llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0,
+    llm_report_enabled: false, access_code_required: true, jobs_in_progress: 0, neural_available: true, neural_default: true,
     protocol: { min_hz: -150, step_hz: 25, sign_convention: 'UNCONFIRMED', sign_confirmed: false } } }))
   await page.route('**/api/analyses', (r) =>
     opts.failCode ? r.fulfill({ status: 401, json: { detail: "That access code didn't work." } })
@@ -191,4 +191,21 @@ test('a status reply that arrives after Cancel does not reopen the analysis', as
   await page.waitForTimeout(300)
   await expect(page.getByText('12 files')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Image 8' })).toBeHidden()
+})
+
+test('the neural ranker can be switched off, is sent with the upload and is remembered', async ({ page }) => {
+  await mockApi(page)
+  await signedIn(page)
+  const sw = page.getByRole('switch', { name: 'Neural ranker' })
+  await expect(sw).toBeChecked()
+  if (shots) await page.screenshot({ path: `${shots}/switch-on.png`, fullPage: true })
+  await sw.click()
+  await expect(sw).not.toBeChecked()
+  await addFiles(page)
+  if (shots) await page.screenshot({ path: `${shots}/switch-off.png`, fullPage: true })
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/analyses'))
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  expect((await sent).postData()).toMatch(/name="neural"\s+false/)
+  await page.reload()
+  await expect(sw).not.toBeChecked()
 })

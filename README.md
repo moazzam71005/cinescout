@@ -144,7 +144,7 @@ After changing API models: `python api/export_openapi.py && cd web && npm run ge
 | `LLM_ARBITRATION_ENABLED` | `true` | let the LLM decide when the tools disagree (needs `LLM_API_KEY`) |
 | `LLM_MAX_RETRY_WAIT_S` | 10 | longest wait on a rate limit before Stage A stands |
 | `SELECTOR_CONFIG` | `selector_v0_2.yaml` | selector file in `core/cinescout_core/config/` |
-| `NEURAL_VOTER`, `NEURAL_WEIGHTS` | off, `core/weights/vit_bilstm.pt` | ViT + BiLSTM third voter; needs `pip install transformers` and adds ~15–50 s per analysis |
+| `NEURAL_VOTER`, `NEURAL_WEIGHTS` | off, `core/weights/vit_bilstm.pt` | whether the "Neural ranker" switch in the workspace starts on. The ViT + BiLSTM third voter needs `pip install transformers` and adds ~20–35 s per analysis |
 | `QUEUE_MAX_WAITING`, `MAX_RESULTS`, `RESULT_TTL_S` | 3, 50, 1800 | job queue bounds |
 | `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | 60, 40 | upload limits |
 

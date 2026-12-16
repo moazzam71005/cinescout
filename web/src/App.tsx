@@ -14,6 +14,7 @@ type View =
 
 type Page = 'landing' | 'signin' | 'app'
 const pageFromHash = (): Page => (location.hash === '#/signin' ? 'signin' : location.hash === '#/app' ? 'app' : 'landing')
+const NEURAL_KEY = 'cinescout.neuralRanker'
 const go = (p: Page) => { location.hash = p === 'landing' ? '#/' : `#/${p}` }
 
 export default function App() {
@@ -25,10 +26,13 @@ export default function App() {
   const [files, setFiles] = useState<File[]>([])
   const [problem, setProblem] = useState<{ issues?: Issue[]; message?: string; retry?: boolean }>()
   const [submitting, setSubmitting] = useState(false)
+  const [neuralChoice, setNeuralChoice] = useState(() => localStorage.getItem(NEURAL_KEY)) // null = server default
   const poll = useRef<number | undefined>(undefined)
   const active = useRef<object | undefined>(undefined) // the run the screen is waiting for; replies to any other are ignored
   const live = useRef<HTMLDivElement>(null)
   const needCode = health?.access_code_required ?? true
+  const neural = health?.neural_available ? (neuralChoice ? neuralChoice === 'on' : health.neural_default) : undefined
+  const setNeural = (on: boolean) => { const v = on ? 'on' : 'off'; localStorage.setItem(NEURAL_KEY, v); setNeuralChoice(v) }
 
   useEffect(() => {
     const on = () => setPage(pageFromHash())
@@ -105,7 +109,7 @@ export default function App() {
     const run = {}
     active.current = run
     try {
-      const { id } = await api.create(files)
+      const { id } = await api.create(files, neural)
       if (active.current !== run) return // signed out while uploading
       setView({ kind: 'run', id })
       watch(id, run)
@@ -144,9 +148,9 @@ export default function App() {
       <main>
         {view.kind === 'upload' && (
           <Upload files={files} setFiles={(f) => { setFiles(f); setProblem(undefined) }} onAnalyse={analyse}
-                  submitting={submitting} problem={problem} health={health} />
+                  submitting={submitting} problem={problem} health={health} neural={neural} setNeural={setNeural} />
         )}
-        {view.kind === 'run' && <Analysing status={view.status} lost={view.lost} onCancel={reset} />}
+        {view.kind === 'run' && <Analysing status={view.status} lost={view.lost} neural={neural} onCancel={reset} />}
         {view.kind === 'result' && <Result id={view.id} result={view.result} />}
       </main>
       <footer className="caption">

@@ -96,7 +96,7 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    (`core/cinescout_core/arbitrate.py`, config `selector_v0_2.yaml`):
    - **Tools vote:** homogeneity (Stage A pick) and the banding detector (least myocardium in a band, ties by
      homogeneity). The Exp 17 ViT + BiLSTM ranker (`neural.py`) is a third voter, **off by default**: switch it on
-     with `NEURAL_VOTER=on` once `core/weights/vit_bilstm.pt` exists (made by `evals/neural_loocv.py --save-final`).
+     per analysis with the "Neural ranker" switch in the workspace (`NEURAL_VOTER=on` makes it start on) once `core/weights/vit_bilstm.pt` exists (made by `evals/neural_loocv.py --save-final`).
      DINOv2-Large adds ~15–50 s per analysis on a laptop CPU and ~1.2 GB of memory.
    - **Consistency check:** consensus / neighbouring images → keep Stage A, no LLM call. Disagreement, a borderline
      banded pick (> 6 %), or Stage A's "two regions tie" abstain → **LLM arbitration**.

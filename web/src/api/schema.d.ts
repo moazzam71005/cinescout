@@ -50,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create */
+        /**
+         * Create
+         * @description neural: let the ViT+BiLSTM ranker vote too (slower). Left out = the server default.
+         */
         post: operations["create_api_analyses_post"];
         delete?: never;
         options?: never;
@@ -125,6 +128,8 @@ export interface components {
         Body_create_api_analyses_post: {
             /** Files */
             files: string[];
+            /** Neural */
+            neural?: boolean | null;
         };
         /**
          * DecisionOut
@@ -223,6 +228,10 @@ export interface components {
             /** Jobs In Progress */
             jobs_in_progress: number;
             protocol: components["schemas"]["Protocol"];
+            /** Neural Available */
+            neural_available: boolean;
+            /** Neural Default */
+            neural_default: boolean;
         };
         /** ImageRow */
         ImageRow: {
