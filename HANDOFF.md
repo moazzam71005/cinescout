@@ -91,6 +91,7 @@ Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 - **Deploy**: push the repo to the Space, or run the `deploy-space` GitHub workflow (secret `HF_TOKEN`,
   variable `HF_SPACE`). Then open `/api/health` and time one analysis.
 - Docker wasn't installed on the build laptop, so the first real image build is the Space/CI build — check its log.
-- The optional LLM *report writer* (`LLM_REPORT_ENABLED=true`) is separate from arbitration; enable it only if
-  `run_eval.py --llm` shows ≥ 80 % of reports passing the verifier.
+- The LLM also writes the report's reasoning (on when `LLM_API_KEY` is set; `LLM_REPORT_ENABLED=false` turns it off).
+  Groq's free tier allows 100 requests a day. An analysis normally uses 1 or 2, and reasoning stops when 10 are left so
+  that arbitration still works. `run_eval.py --llm` on all 25 cases uses a large part of a day's quota.
 - Results live in memory for 30 minutes; feedback is kept only if `FEEDBACK_REPO` is set.

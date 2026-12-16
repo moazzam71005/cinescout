@@ -113,11 +113,14 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
      trace "8 %" and "highest" to facts; the limit and candidate rankings were then added as citable facts (no
      decision rule changed), and a connection retry was added after two timeouts. Same rules otherwise.
    `SELECTOR_CONFIG=selector_v0_1.yaml` restores the frozen v0.1.
-5. **Explain:** build a FactSheet of numbered facts (F1, F2, …). The report has four parts (Recommendation, Why
-   this image, Why not the neighbours, Caveats), and every sentence cites its facts. A **deterministic verifier**
+5. **Explain:** build a FactSheet of numbered facts (F1, F2, …). The report has six parts: the
+   recommendation, three reasoning steps (what each tool found, how the evidence fits together, why not the other
+   images), the images ruled out, and the limits. Every sentence cites its facts. The LLM writes the three reasoning
+   steps after the image is chosen (`reason.py`), so its text cannot change the pick. A **deterministic verifier**
    checks citations, numbers, image references, comparatives ("only", "lowest") and forbidden topics (diagnosis,
-   motion, safety). The template report is the default. An LLM report is shown only if it is enabled *and* passes
-   the verifier.
+   motion, safety). LLM sentences get further checks on tool votes, comparisons and the banding limit.
+   Sentences that fail are dropped; if a whole step is missing the LLM is asked once more, then the template fills it.
+   Results on the 25 cases: `evals/results/reasoning_25_cases.json` (recorded before the last changes to the checks).
 
    ![Checks applied to each report sentence](figures/verifier.png)
 
@@ -188,7 +191,7 @@ any evaluation (`selector_v0_2_nullmap.yaml`); the app keeps two voting tools.
 |---|---|
 | Identifying DICOM attributes after de-identification | 0 left of 12,960 |
 | Homogeneity and banded fraction against a recomputation | no difference |
-| Report sentences that pass the verifier | 274/274 |
+| Template report sentences that pass the verifier (earlier four-part report) | 274/274 |
 | Same result when repeated, shuffled and renamed, or twice as bright | 5/5 cases each |
 | Live system checks | 15/15 |
 | Live analysis time, ten series | median 15.9 s, max 18.7 s (laptop in normal use) |
@@ -229,7 +232,7 @@ research question (below).
 | D17 | Feedback goes to a private HF dataset (local buffer otherwise) | Space disks are wiped on restart |
 | D18 | Batch the U-Net only if ≥ 30 % faster — measured *slower*, so per-image | Profile before optimising |
 | D19 | The research repo pins a tagged core version for paper numbers | Reproducible results |
-| D20 | Template report is primary; LLM behind a flag, enabled only if ≥ 80 % pass the verifier | The demo never depends on LLM quality |
+| D20 | The LLM writes the reasoning, checked sentence by sentence; the template covers whatever fails (replaces "template is primary") | The choice is explained, and the demo still works without the LLM |
 | D21 | Warn on a protocol mismatch, abstain on more than one | Out-of-distribution guard |
 
 Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledger".

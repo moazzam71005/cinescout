@@ -30,7 +30,7 @@ browser ──POST /api/analyses──► queue (≤3 waiting) ──► worker 
    └──────────────────────────────────────────────── measure: homogeneity, banded fraction, band-null map
                                                      select Stage A → pick, window, abstain
                                                      tools vote → agree: keep it · disagree: LLM picks, audited
-                                                     FactSheet → template report (+ optional LLM) → verifier
+                                                     FactSheet → LLM writes the reasoning → every sentence checked
                                                      render PNGs → done (kept ≤30 min, ≤50 results)
 ```
 
@@ -93,7 +93,8 @@ research implementation exactly (myocardium Dice 1.0 on all 25).
 - Offsets are shown as scanner values, following the expert's sheet (image 1 = +150 Hz, then 25 Hz steps down); the image
   number is always shown too. If `sign_convention` is set back to `UNCONFIRMED`, the UI says so and the verifier
   rejects any sentence telling the user to enter a Hz value.
-- The report shown is the deterministic template unless the LLM is explicitly enabled *and* its text passes the verifier.
+- The LLM writes the reasoning only after the image is chosen, so its text cannot change the pick. Each sentence is checked
+  against the measurements; sentences that fail are dropped, and the template fills any part left empty.
 
 ## Run locally
 
@@ -139,7 +140,7 @@ After changing API models: `python api/export_openapi.py && cd web && npm run ge
 | `WEIGHTS_REPO` (build arg / Space variable) | — | private HF model repo the Docker build downloads the weights from |
 | `HF_TOKEN` | — | HF token (weights download, feedback upload) |
 | `FEEDBACK_REPO` | — | private HF **dataset** repo for feedback records; local JSONL buffer otherwise |
-| `LLM_REPORT_ENABLED` | `false` | try the LLM writer (falls back to the template on any failure) |
+| `LLM_REPORT_ENABLED` | `true` | let the LLM write the reasoning (needs `LLM_API_KEY`; the template is used on any failure) |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Groq defaults | OpenAI-compatible endpoint |
 | `LLM_ARBITRATION_ENABLED` | `true` | let the LLM decide when the tools disagree (needs `LLM_API_KEY`) |
 | `LLM_MAX_RETRY_WAIT_S` | 10 | longest wait on a rate limit before Stage A stands |
