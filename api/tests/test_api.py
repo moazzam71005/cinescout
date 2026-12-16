@@ -139,3 +139,18 @@ def test_unknown_api_path_is_a_json_404_but_app_routes_get_the_web_page(tmp_path
         r = c.get("/api/analysis/typo")
         assert r.status_code == 404 and "no such API endpoint" in r.json()["detail"]
         assert "CineScout" in c.get("/anything").text
+
+
+def test_neural_switch_reaches_the_runner(tmp_path, monkeypatch):
+    monkeypatch.delenv("DEMO_ACCESS_CODE", raising=False)
+    seen = []
+
+    def runner(files, progress, **options):
+        seen.append(options)
+        return fake_runner(files, progress)
+    with TestClient(create_app(runner=runner, feedback=FeedbackStore(tmp_path))) as c:
+        assert isinstance(c.get("/api/health").json()["neural_available"], bool)
+        for data in ({"neural": "false"}, {"neural": "true"}, {}):
+            files = [("files", (n, b, "application/dicom")) for n, b in series_files()]
+            wait(c, c.post("/api/analyses", files=files, data=data).json()["id"])
+    assert seen == [{"neural": False}, {"neural": True}, {}]

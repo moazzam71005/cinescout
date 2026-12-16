@@ -49,6 +49,7 @@
   "/api/analyses": {
    "post": {
     "summary": "Create",
+    "description": "neural: let the ViT+BiLSTM ranker vote too (slower). Left out = the server default.",
     "operationId": "create_api_analyses_post",
     "requestBody": {
      "content": {
@@ -315,6 +316,17 @@
       },
       "type": "array",
       "title": "Files"
+     },
+     "neural": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Neural"
      }
     },
     "type": "object",
@@ -604,6 +616,14 @@
      },
      "protocol": {
       "$ref": "#/components/schemas/Protocol"
+     },
+     "neural_available": {
+      "type": "boolean",
+      "title": "Neural Available"
+     },
+     "neural_default": {
+      "type": "boolean",
+      "title": "Neural Default"
      }
     },
     "type": "object",
@@ -615,7 +635,9 @@
      "llm_report_enabled",
      "access_code_required",
      "jobs_in_progress",
-     "protocol"
+     "protocol",
+     "neural_available",
+     "neural_default"
     ],
     "title": "Health"
    },

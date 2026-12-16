@@ -97,7 +97,7 @@ def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict,
             else:
                 note = "Neural ranker weights are not loaded."
         elif not c["enabled"]:
-            note = "Not enabled in this deployment."
+            note = "Not enabled for this analysis."
         votes.append(Vote(key, c["label"], img, bool(c["enabled"] and img is not None), note))
     return votes
 

@@ -303,3 +303,31 @@ def test_empty_neural_scores_never_run_the_installed_ranker(monkeypatch):
     monkeypatch.setattr(pipeline, "_neural_scores", boom)
     res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False, neural_scores={})
     assert "neural" not in {v.key for v in res.decision.votes if v.enabled}
+
+
+def _neural_on(monkeypatch, scores):
+    calls = []
+    monkeypatch.setattr(pipeline, "neural_default", lambda cfg: True)
+    monkeypatch.setattr(pipeline, "_neural_scores", lambda images, numbers: calls.append(1) or scores)
+    return calls
+
+
+def test_neural_switch_overrides_the_server_default(monkeypatch):
+    calls = _neural_on(monkeypatch, {8: 1.0})
+    kw = dict(segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False)
+    voted = lambda res: "neural" in {v.key for v in res.decision.votes if v.enabled}  # noqa: E731
+    assert not voted(analyse(series_files(), neural=False, **kw)) and not calls
+    assert voted(analyse(series_files(), neural=True, **kw)) and voted(analyse(series_files(), **kw)) and len(calls) == 2
+
+
+def test_neural_failure_is_reported_and_two_tools_vote(monkeypatch):
+    _neural_on(monkeypatch, None)
+    res = analyse(series_files(), segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False)
+    assert res.selection.image_no == 8 and [i.code for i in res.issues] == ["NEURAL_UNAVAILABLE"]
+
+
+def test_neural_needs_its_weights(monkeypatch, tmp_path):
+    monkeypatch.setenv("NEURAL_VOTER", "on")
+    monkeypatch.setenv("NEURAL_WEIGHTS", str(tmp_path / "none.pt"))
+    cfg = load_config()
+    assert not pipeline.neural_available(cfg) and not pipeline.neural_default(cfg)

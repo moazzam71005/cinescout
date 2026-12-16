@@ -39,6 +39,7 @@ class Job:
     finished: Optional[float] = None
     tmp: Optional[tempfile.TemporaryDirectory] = None
     n_files: int = 0
+    options: dict = field(default_factory=dict)   # extra keyword arguments for the runner
 
     def cleanup(self):
         if self.tmp is not None:
@@ -49,7 +50,7 @@ class Job:
             self.tmp = None
 
 
-Runner = Callable[[list[tuple[str, bytes]], Callable[[str], None]], AnalysisResult]
+Runner = Callable[..., AnalysisResult]  # runner(files, progress, **options)
 
 
 class JobStore:
@@ -65,13 +66,13 @@ class JobStore:
         self.worker.start()
 
     # ------------------------------------------------------------------ public
-    def submit(self, files: list[tuple[str, bytes]]) -> Job:
+    def submit(self, files: list[tuple[str, bytes]], **options) -> Job:
         self._expire()
         with self.lock:
             waiting = sum(1 for j in self.jobs.values() if j.stage == "queued")
             if waiting >= self.max_waiting:
                 raise QueueFull()
-            job = Job(id=uuid.uuid4().hex, created=time.time(), n_files=len(files))
+            job = Job(id=uuid.uuid4().hex, created=time.time(), n_files=len(files), options=options)
             job.tmp = tempfile.TemporaryDirectory(prefix="cinescout-")
             root = Path(job.tmp.name)
             for i, (name, data) in enumerate(files):
@@ -124,7 +125,7 @@ class JobStore:
                 def progress(stage: str):
                     job.stage = stage
 
-                job.result = self.runner(files, progress)
+                job.result = self.runner(files, progress, **job.options)
                 job.issues = list(job.result.issues)
                 final = "done"
             except AnalysisFailed as e:

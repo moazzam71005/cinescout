@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from cinescout_core import __version__
 from cinescout_core.explain import llm_enabled
-from cinescout_core.pipeline import STAGE_LABELS, AnalysisResult, Issue, Protocol, analyse
+from cinescout_core.pipeline import STAGE_LABELS, AnalysisResult, Issue, Protocol, analyse, neural_available, neural_default
 from cinescout_core.select import load_config
 
 from .feedback import FeedbackStore
@@ -66,6 +66,8 @@ class Health(BaseModel):
     access_code_required: bool
     jobs_in_progress: int
     protocol: Protocol
+    neural_available: bool  # the ViT+BiLSTM ranker is installed and can be switched on per analysis
+    neural_default: bool
 
 
 class ErrorBody(BaseModel):
@@ -95,8 +97,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     cfg = load_config()
 
-    def default_runner(files, progress):
-        return analyse(files, progress=progress)
+    def default_runner(files, progress, neural=None):
+        return analyse(files, progress=progress, neural=neural)
 
     store = JobStore(runner or default_runner,
                      max_waiting=int(os.environ.get("QUEUE_MAX_WAITING", "3")),
@@ -125,7 +127,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
                       access_code_required=bool(code), jobs_in_progress=store.busy(),
                       protocol=Protocol(min_hz=cfg["protocol"]["min_hz"], step_hz=cfg["protocol"]["step_hz"],
                                         sign_convention=cfg["protocol"]["sign_convention"],
-                                        sign_confirmed=cfg["protocol"]["sign_convention"] != "UNCONFIRMED"))
+                                        sign_confirmed=cfg["protocol"]["sign_convention"] != "UNCONFIRMED"),
+                      neural_available=neural_available(cfg), neural_default=neural_default(cfg))
 
     @app.get("/api/session", status_code=204, responses={401: {"model": ErrorBody}})
     def session():
@@ -134,7 +137,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
 
     @app.post("/api/analyses", response_model=JobCreated, status_code=202,
               responses={401: {"model": ErrorBody}, 413: {"model": ErrorBody}, 503: {"model": ErrorBody}})
-    async def create(files: list[UploadFile] = File(...)):
+    async def create(files: list[UploadFile] = File(...), neural: Optional[bool] = Form(default=None)):
+        """neural: let the ViT+BiLSTM ranker vote too (slower). Left out = the server default."""
         if len(files) > MAX_FILES:
             raise HTTPException(413, f"Too many files ({len(files)}). The limit is {MAX_FILES}; "
                                      "upload only the frequency-scout folder.")
@@ -147,7 +151,7 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
                                          "Upload only the frequency-scout series.")
             data.append((f.filename or "file", b))
         try:
-            job = store.submit(data)
+            job = store.submit(data, **({} if neural is None else {"neural": neural}))
         except QueueFull:
             raise HTTPException(503, "CineScout is analysing other series. Try again in a minute.")
         return JobCreated(id=job.id)

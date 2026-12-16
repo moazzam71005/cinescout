@@ -1,6 +1,7 @@
 """analyse(files) -> AnalysisResult. The only public entry point of cinescout_core."""
 from __future__ import annotations
 
+import importlib.util
 import logging
 import os
 import time
@@ -167,11 +168,11 @@ def _issue(i: _Issue) -> Issue:
 def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = lambda s: None,
             segmenter: Segmenter | None = None, use_llm: bool | None = None,
             arbiter: LLMFn | None = None, use_arbitration: bool | None = None,
-            neural_scores: dict[int, float] | None = None) -> AnalysisResult:
+            neural_scores: dict[int, float] | None = None, neural: bool | None = None) -> AnalysisResult:
     """use_llm: LLM report writer (default: LLM_REPORT_ENABLED). use_arbitration: LLM arbitrator
     (default: on when LLM_API_KEY is set). arbiter: inject an LLM function (tests, evals).
-    neural_scores: precomputed ViT+BiLSTM scores (evals); {} = no neural vote; None = run the installed
-    ranker if it is switched on."""
+    neural_scores: precomputed ViT+BiLSTM scores (evals); {} = no neural vote; None = see `neural`.
+    neural: run the ViT+BiLSTM ranker as a third voter (default: neural_default())."""
     cfg = load_config()
     T: dict[str, float] = {}
     t = time.perf_counter()
@@ -234,8 +235,12 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     dec = None
     limit = cfg.get("arbitration", {}).get("reject_bfm")
     if "arbitration" in cfg:  # v0.2: tools vote -> consistency check -> gated LLM arbitration -> audit
-        if neural_scores is None and myo_found(mask):
-            neural_scores = _neural_scores(series.images, series.instance_numbers, cfg)
+        if neural_scores is None and (neural_default(cfg) if neural is None else neural) and myo_found(mask):
+            neural_scores = _neural_scores(series.images, series.instance_numbers)
+            if neural_scores is None:
+                issues.append(Issue(code="NEURAL_UNAVAILABLE", severity="warn",
+                                    message="The neural ranker could not run, so only the two measurement tools voted.",
+                                    fix="No action needed. The server log has the reason."))
         sel, dec = decide(rows, sel, cfg,
                           lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands, limit),
                           series.instance_numbers, sign_confirmed, llm=arbiter, use_llm=use_arbitration,
@@ -280,18 +285,30 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
     )
 
 
-def _neural_scores(images, image_numbers, cfg) -> dict[int, float] | None:
-    """Run the ViT+BiLSTM voter when it is enabled in config and its weights exist; never fail the analysis."""
-    c = cfg.get("arbitration", {}).get("voters", {}).get("neural", {})
-    weights = Path(os.environ.get("NEURAL_WEIGHTS", Path(__file__).resolve().parents[1] / "weights" / "vit_bilstm.pt"))
-    on = c.get("enabled") or os.environ.get("NEURAL_VOTER", "").lower() in ("1", "on", "true")
-    if not on or not weights.exists():
-        return None
+def _neural_weights() -> Path:
+    return Path(os.environ.get("NEURAL_WEIGHTS", Path(__file__).resolve().parents[1] / "weights" / "vit_bilstm.pt"))
+
+
+def neural_available(cfg: dict) -> bool:
+    """Whether the ViT+BiLSTM voter can be switched on here: a selector that votes, the weights and transformers."""
+    return ("neural" in cfg.get("arbitration", {}).get("voters", {}) and _neural_weights().exists()
+            and importlib.util.find_spec("transformers") is not None)
+
+
+def neural_default(cfg: dict) -> bool:
+    """Whether it votes when the caller does not say (NEURAL_VOTER, or the selector config)."""
+    on = (cfg.get("arbitration", {}).get("voters", {}).get("neural", {}).get("enabled")
+          or os.environ.get("NEURAL_VOTER", "").lower() in ("1", "on", "true"))
+    return bool(on) and neural_available(cfg)
+
+
+def _neural_scores(images, image_numbers) -> dict[int, float] | None:
+    """Run the ViT+BiLSTM voter; never fail the analysis."""
     try:
         from .neural import NeuralRanker
         global _RANKER
         if _RANKER is None:
-            _RANKER = NeuralRanker(weights)
+            _RANKER = NeuralRanker(_neural_weights())
         return _RANKER.score(images, image_numbers)
     except Exception as e:  # missing transformers, download failure, bad weights -> two-tool vote
         log.warning("Neural voter unavailable: %r", e)
