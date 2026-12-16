@@ -7,8 +7,8 @@ const facts = [
   { id: 'F6', kind: 'window', label: 'acceptable images', value: [7, 8, 9], unit: '', images: [7, 8, 9] },
 ]
 const report = {
-  source: 'template' as const, verifier_passed: true, failed_claims: [], llm_attempted: false, llm_error: null,
-  sections: [{ title: 'Recommendation', sentences: ['Use image 8 [F4].', 'Images 7 to 9 are also acceptable [F6].'] }],
+  source: 'template' as const, verifier_passed: true, failed_claims: [], llm_attempted: false, llm_error: null, llm_rounds: 0, model: null,
+  sections: [{ key: 'recommendation' as const, source: 'template' as const, title: 'Recommendation', sentences: ['Use image 8 [F4].', 'Images 7 to 9 are also acceptable [F6].'] }],
 }
 
 describe('Report', () => {

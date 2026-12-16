@@ -5,6 +5,7 @@ import { altFor, fmtHz, num3, pct } from '../lib/format'
 import { Filmstrip } from './Filmstrip'
 import { Layered } from './Layered'
 import { Sheet } from './Sheet'
+import { PrintReport } from './PrintReport'
 import { Report } from './Report'
 import { Evidence } from './Evidence'
 import { Feedback } from './Feedback'
@@ -109,6 +110,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
         </button>
       </div>
 
+      <PrintReport result={result} />
       <Sheet rows={rows} index={open} recommended={recommended} onIndex={setOpen} />
     </section>
   )

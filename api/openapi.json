@@ -876,6 +876,22 @@
       "type": "boolean",
       "title": "Llm Attempted"
      },
+     "llm_rounds": {
+      "type": "integer",
+      "title": "Llm Rounds",
+      "default": 0
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
      "llm_error": {
       "anyOf": [
        {
@@ -900,6 +916,18 @@
    },
    "ReportSection": {
     "properties": {
+     "key": {
+      "type": "string",
+      "enum": [
+       "recommendation",
+       "evidence",
+       "weighing",
+       "alternatives",
+       "ruled_out",
+       "limits"
+      ],
+      "title": "Key"
+     },
      "title": {
       "type": "string",
       "title": "Title"
@@ -910,10 +938,20 @@
       },
       "type": "array",
       "title": "Sentences"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "llm",
+       "template"
+      ],
+      "title": "Source",
+      "default": "template"
      }
     },
     "type": "object",
     "required": [
+     "key",
      "title",
      "sentences"
     ],

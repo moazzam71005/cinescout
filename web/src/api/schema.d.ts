@@ -316,15 +316,33 @@ export interface components {
             failed_claims: components["schemas"]["FailedClaimOut"][];
             /** Llm Attempted */
             llm_attempted: boolean;
+            /**
+             * Llm Rounds
+             * @default 0
+             */
+            llm_rounds: number;
+            /** Model */
+            model?: string | null;
             /** Llm Error */
             llm_error?: string | null;
         };
         /** ReportSection */
         ReportSection: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "recommendation" | "evidence" | "weighing" | "alternatives" | "ruled_out" | "limits";
             /** Title */
             title: string;
             /** Sentences */
             sentences: string[];
+            /**
+             * Source
+             * @default template
+             * @enum {string}
+             */
+            source: "llm" | "template";
         };
         /**
          * SegmentationOut

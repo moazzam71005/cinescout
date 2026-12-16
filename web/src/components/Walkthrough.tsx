@@ -549,7 +549,7 @@ function ReportPanel({ result }: { result: AnalysisResult }) {
     <>
       <Lede title="Write and verify the report">
         Every sentence in the report cites numbered facts from the measurements. A verifier checks each citation,
-        number, image reference and comparison before anything is shown. Sentences that fail are never displayed.
+        number, image reference and comparison before anything is shown. A refused sentence goes back to the LLM once for repair and is never displayed.
       </Lede>
       <div className="verify-grid">
         <div><b className="mono">{sentences}</b><span className="caption">sentences</span></div>
@@ -561,8 +561,10 @@ function ReportPanel({ result }: { result: AnalysisResult }) {
         </div>
       </div>
       <p className="caption">
-        Written by {r.source === 'llm' ? 'the LLM report writer' : 'the deterministic template'}
-        {r.failed_claims.length > 0 ? `; ${r.failed_claims.length} sentence(s) removed by the verifier` : ''}.
+        {r.source === 'llm'
+          ? `The LLM (${r.model}) wrote the reasoning${r.llm_rounds > 1 ? ' and repaired its first draft once' : ''}; the rest comes from a fixed template.`
+          : 'Written by a fixed template.'}
+        {r.failed_claims.length > 0 && ` The verifier refused ${r.failed_claims.length} draft sentence${r.failed_claims.length === 1 ? '' : 's'}.`}{' '}
         The full report and its facts are below.
       </p>
       <a className="btn btn-plain btn-sm" href="#h-report" onClick={(e) => {

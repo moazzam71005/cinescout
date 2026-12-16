@@ -1,0 +1,65 @@
+/* The printed A4 report (PrintReport.tsx). The app itself is hidden while printing. */
+.pr { display: none; }
+@page { size: A4; margin: 14mm 15mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body > #root { display: none !important; }
+  .pr { --ink: #14202e; --soft: #55657a; --rule: #d5dde6; --blue: #0b63c5; --contour: #e88700; --accent: #0b63c5;
+    --label-1: var(--ink); --label-2: var(--soft); --label-3: var(--soft); --line: var(--rule); --line-strong: var(--rule); --surface-1: #fff; --surface-2: #fff;
+    display: block; color: var(--ink); font: 9.6pt/1.5 'Segoe UI', system-ui, Roboto, Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pr h1, .pr h2, .pr h3, .pr p, .pr dl, .pr dd, .pr ol, .pr ul, .pr figure { margin: 0; padding: 0; }
+  .pr-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4mm; border-bottom: 1.5pt solid var(--ink); }
+  .pr-head .wordmark { font-size: 15pt; color: var(--ink); }
+  .pr-head > div:last-child { text-align: right; }
+  .pr-head b { display: block; font-size: 11.5pt; }
+  .pr-head span { color: var(--soft); }
+  .pr-head .wordmark span { color: var(--ink); } .pr-head .wordmark span span { color: var(--blue); }
+  .pr-meta { display: grid; grid-template-columns: 1.3fr .5fr 1.1fr 1.3fr; gap: 6mm; padding: 3mm 0 5mm !important; }
+  .pr-meta dt, .pr-k, .pr-sign span { font-size: 8pt; color: var(--soft); }
+  .pr-meta dd { font-weight: 600; overflow-wrap: anywhere; }
+  .pr-blank dd { border-bottom: .6pt solid var(--soft); height: 5.5mm; }
+
+  .pr-answer { display: grid; grid-template-columns: 56mm 1fr; gap: 8mm; align-items: center; padding: 5mm; background: #f1f6fc; border-left: 3pt solid var(--blue); break-inside: avoid; }
+  .pr-answer.none { grid-template-columns: 1fr; background: #fdf5e6; border-color: var(--contour); }
+  .pr-answer figure { position: relative; background: #000; line-height: 0; }
+  .pr-answer figure img { width: 100%; height: auto; }
+  .pr-answer figure img + img { position: absolute; inset: 0; }
+  .pr-answer h1 { font: 650 25pt/1.1 'Instrument Sans Variable', 'Segoe UI', sans-serif; letter-spacing: -.02em; }
+  .pr-hz { font-size: 11pt; margin: 1mm 0 3.5mm !important; }
+  .pr-hz b { color: var(--blue); }
+  .pr-answer dl { display: grid; grid-template-columns: auto 1fr; gap: .8mm 6mm; }
+  .pr-answer dt { color: var(--soft); } .pr-answer dd { font-weight: 600; } .pr-answer dd::first-letter { text-transform: uppercase; }
+
+  .pr h2 { font-size: 12.5pt; font-weight: 650; margin: 6.5mm 0 2mm; break-after: avoid; }
+  .pr-steps { list-style: none; counter-reset: s; display: grid; gap: 3mm; }
+  .pr-steps li { counter-increment: s; position: relative; padding-left: 9mm; break-inside: avoid; }
+  .pr-steps li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 5.6mm; height: 5.6mm; border-radius: 50%; background: var(--ink); color: #fff;
+    font-size: 8.5pt; font-weight: 650; line-height: 5.6mm; text-align: center; }
+  .pr-steps h3 { font-size: 10pt; font-weight: 650; }
+
+  .pr-curve { margin-top: 6mm; break-inside: avoid; }
+  .pr-curve figcaption { font-size: 9pt; font-weight: 600; }
+  .pr-curve svg { width: 128mm; margin: 0 auto; }
+  .pr-curve .c-axis { font-family: inherit; font-size: 8px; }
+  .pr-curve .c-window { fill: #e3eefb; stroke: none; }
+
+  .pr-all { break-before: page; }
+  .pr-all h2 { margin-top: 0; }
+  .pr table { font-family: inherit; font-size: inherit; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .pr th, .pr td { text-align: left; font-family: inherit; color: inherit; background: none; }
+  .pr th { font-size: 8pt; font-weight: 600; color: var(--soft); padding: 0 2mm 1.2mm; border-bottom: .8pt solid var(--ink); }
+  .pr td { padding: .9mm 2mm; border-bottom: .5pt solid var(--rule); vertical-align: middle; white-space: nowrap; }
+  .pr thead { display: table-header-group; } .pr tr { break-inside: avoid; }
+  .pr-thumb { width: 12mm; line-height: 0; } .pr-thumb img { width: 10mm; height: 10mm; object-fit: cover; background: #000; }
+  .pr-bar { display: inline-block; vertical-align: middle; width: 24mm; height: 2.2mm; margin-right: 2.5mm; background: #e9eef4; }
+  .pr-bar i { display: block; height: 100%; } .pr-bar.hom i { background: var(--blue); } .pr-bar.band i { background: #8b46c9; }
+  .pr tr.recommended td { background: #e3eefb; font-weight: 650; } .pr tr.recommended td:last-child { color: var(--blue); }
+  .pr tr.ruled-out td { color: #7a8796; }
+  .pr-note { font-size: 8.3pt; color: var(--soft); margin-top: 2mm !important; }
+  .pr-keep { break-inside: avoid; }
+  .pr ul { padding-left: 4.5mm; }
+  .pr-sign { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 8mm; margin-top: 13mm; }
+  .pr-sign div { border-top: .6pt solid var(--soft); padding-top: 1mm; }
+  .pr footer { display: block; text-align: left; margin-top: 8mm; padding: 2.5mm 0 0; border-top: .5pt solid var(--rule); font-size: 8pt; color: var(--soft); }
+}
