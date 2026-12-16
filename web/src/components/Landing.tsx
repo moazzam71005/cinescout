@@ -22,12 +22,6 @@ const LIMITS = [
   'It asks for a manual review when the heart is not found, every image is poor, or the protocol differs.',
   'Uploaded files are deleted when the analysis ends. Results expire after 30 minutes.',
 ]
-// evals/results/selector_v0_2_arbitrated.json
-const RESULTS = [
-  ['Same image as the expert', '12 of 25', '7 of 25'],
-  ['Within one image', '21 of 25', '21 of 25'],
-  ['Average distance from the expert', '20 Hz', '25 Hz'],
-]
 
 export function Landing({ needCode, signedIn, health, onStart }: Props) {
   const open = !needCode || signedIn
@@ -37,7 +31,7 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
       <header className="ld-nav">
         <Wordmark />
         <nav aria-label="Page sections">
-          <a href="#how">How it works</a><a href="#results">Results</a><a href="#limits">Limits</a>
+          <a href="#how">How it works</a><a href="#limits">Limits</a>
         </nav>
       </header>
 
@@ -77,21 +71,6 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
             <p>Images {demo.window[0]} to {demo.window[demo.window.length - 1]} are also acceptable.</p>
             <footer>The expert chose image 7 for this patient, one step away.</footer>
           </blockquote>
-        </section>
-
-        <section className="ld-sec" id="results" aria-labelledby="h-results">
-          <h2 className="ld-h2" id="h-results">Compared with the expert on 25 patients</h2>
-          <div className="ld-results">
-            <table>
-              <thead><tr><td /><th scope="col">CineScout</th><th scope="col">Always image&nbsp;8</th></tr></thead>
-              <tbody>{RESULTS.map(([k, a, b]) => <tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
-            </table>
-            <p>
-              Picking image 8 every time is a strong simple guess, so it is the comparison to beat. CineScout finds the
-              expert’s image more often and ties within one image. These are the patients it was developed on. It has not
-              been tested on new ones yet.
-            </p>
-          </div>
         </section>
 
         <section className="ld-sec" aria-labelledby="h-steps">

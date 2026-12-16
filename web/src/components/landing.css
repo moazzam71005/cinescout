@@ -114,22 +114,12 @@
 .ld-sec { padding-block: clamp(4rem, 8vw, 7rem); }
 .ld-sec + .ld-sec { padding-top: 0; scroll-margin-top: 3rem; }
 .ld-case { display: grid; gap: 2.5rem; }
-.ld-case > div > p, .ld-results > p { color: var(--label-2); margin: 1rem 0 0; max-width: 30rem; }
+.ld-case > div > p { color: var(--label-2); margin: 1rem 0 0; max-width: 30rem; }
 .ld-case blockquote { margin: 0; padding-left: 1.75rem; border-left: 2px solid var(--contour); font-size: 1.1rem; }
 .ld-case blockquote p { margin: 0 0 .7rem; }
 .ld-case blockquote p:first-child { font-family: var(--display); font-size: 1.6rem; font-weight: 600; letter-spacing: -.015em; }
 .ld-case blockquote footer { padding: .8rem 0 0; text-align: left; font-size: .95rem; color: var(--label-2); }
 @media (min-width: 900px) { .ld-case { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); gap: 4rem; } }
-.ld-results { display: grid; gap: 2rem; margin-top: 2.25rem; }
-@media (min-width: 900px) { .ld-results { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 4rem; align-items: center; } }
-.ld-results > p { margin: 0; }
-.ld-results table { font-family: inherit; font-size: 1rem; }
-.ld-results th, .ld-results td { padding: 1.1rem 0; font-family: inherit; }
-.ld-results thead th { padding-top: 0; font-size: .875rem; color: var(--label-2); }
-.ld-results tbody th { color: var(--label-1); font-size: 1rem; font-weight: 400; }
-.ld-results tbody td { font-family: var(--display); font-size: clamp(1.1rem, 2.2vw, 1.6rem); font-weight: 600; letter-spacing: -.015em; white-space: nowrap; padding-left: 1rem; }
-.ld-results tbody td:last-child { color: var(--label-2); font-weight: 500; }
-.ld-results tbody tr:hover td { background: none; }
 .ld-steps { list-style: none; padding: 0; margin: 2.25rem 0 0; }
 .ld-steps li { display: grid; gap: .25rem 2rem; padding: 1.15rem 0; border-top: 1px solid var(--line); }
 .ld-steps h3, .ld-steps p { margin: 0; }
