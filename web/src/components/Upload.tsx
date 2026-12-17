@@ -60,19 +60,6 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
         <input ref={folder} type="file" hidden {...({ webkitdirectory: '' } as object)}
                onChange={(e) => take(Array.from(e.target.files ?? []))} />
 
-        {neural !== undefined && (
-          <label className="switch-row">
-            <span>
-              <b>Neural ranker</b>
-              <span className="callout muted" id="neural-hint">
-                {neural ? 'A third tool votes on the image. Switch it off for faster results.' : 'Off. The two measurement tools vote, which is faster.'}
-              </span>
-            </span>
-            <input type="checkbox" role="switch" aria-label="Neural ranker" aria-describedby="neural-hint" checked={neural} disabled={submitting}
-                   onChange={(e) => setNeural(e.target.checked)} />
-          </label>
-        )}
-
         <div className="summary">
           <div className="row" style={{ gap: '.75rem' }}>
             <button className="btn btn-ghost btn-sm" type="button" onClick={() => folder.current?.click()}>
@@ -139,6 +126,18 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
             <dt>Selector</dt><dd className="mono">{health?.selector ?? '—'}</dd>
             <dt>In progress</dt><dd className="mono">{health?.jobs_in_progress ?? '—'}</dd>
           </dl>
+          {neural !== undefined && (
+            <label className="switch-row in-card">
+              <span>
+                <b>Neural ranker</b>
+                <span className="caption" id="neural-hint">
+                  {neural ? 'A third tool votes on the image. Switch it off for faster results.' : 'Off. The two measurement tools vote, which is faster.'}
+                </span>
+              </span>
+              <input type="checkbox" role="switch" aria-label="Neural ranker" aria-describedby="neural-hint" checked={neural} disabled={submitting}
+                     onChange={(e) => setNeural(e.target.checked)} />
+            </label>
+          )}
         </div>
         <p className="note callout">
           <Warning size={18} weight="fill" aria-hidden="true" />
