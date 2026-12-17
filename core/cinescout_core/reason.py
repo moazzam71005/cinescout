@@ -26,7 +26,7 @@ from .verify import CITE, COMPARATIVE, IMAGE_REF, RANK_KINDS, FailedClaim, check
 
 log = logging.getLogger(__name__)
 
-MAX_SENTENCES = 4
+MAX_SENTENCES = 5
 HIDDEN = {"offset", "null_distance", "sign", "missing"}   # not needed to explain the choice
 REPAIR_BUDGET_S = 15.0   # no second round when the first took longer: the reader is waiting
 
@@ -52,7 +52,7 @@ SYSTEM = (
     "- Call the tools by the names given under tools and mention no other tool.\n"
     "- Do not mention Hz values, diagnosis, disease, motion, heart function or safety.\n"
     "Short, plain sentences. Reply with JSON only: "
-    '{"evidence": [1-3 sentences: what each tool found], "weighing": [2-4 sentences: how the evidence fits together '
+    '{"evidence": [one sentence per tool under tools: what it found], "weighing": [2-4 sentences: how the evidence fits together '
     'and what settles the choice], "alternatives": [1-3 sentences: why the closest other images were not chosen]}'
 )
 
