@@ -3,7 +3,7 @@ import type { Decision } from '../api/client'
 import { toolsOf } from '../lib/markers'
 
 // The research Exp 13/18 architecture, drawn per case:
-// what each tool found → consistency check → LLM arbitration (only on disagreement) → audited result.
+// what each tool found → consistency check → LLM arbitration (only on a close call) → audited result.
 
 const STATUS: Record<Decision['status'], { label: string; tone: 'ok' | 'warn' | 'neutral' }> = {
   consensus: { label: 'Clear choice', tone: 'ok' },

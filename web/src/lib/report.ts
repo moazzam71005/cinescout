@@ -21,8 +21,8 @@ export function standing(row: ImageRow, r: AnalysisResult): Standing {
 export const stripCitations = (s: string) => s.replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
 
 const STATUS: Record<string, string> = {
-  consensus: 'The tools agreed', plateau: 'The tools named neighbouring images', borderline: 'Borderline banding',
-  divergent: 'The tools disagreed', single: 'One tool only', none: 'Not applicable',
+  consensus: 'Clear choice', plateau: 'The leading images are neighbours', borderline: 'Borderline banding',
+  divergent: 'Close call', single: 'One measure only', none: 'Not applicable',
 }
 const ROUTE: Record<string, string> = {
   llm: 'settled by the LLM and audited', llm_unavailable: 'no arbitration available', llm_error: 'no arbitration available',
