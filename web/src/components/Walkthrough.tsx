@@ -5,7 +5,7 @@ import {
 } from '@phosphor-icons/react'
 import type { AnalysisResult, ImageRow } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
-import { VOTER, voteMarkers, type Marker } from '../lib/markers'
+import { VOTER, toolsOf, voteMarkers, type Marker } from '../lib/markers'
 
 // "How CineScout got here": the finished analysis, replayed step by step. Nothing is recomputed;
 // every panel reads the result the server already returned, so processing stays as fast as before.
@@ -15,18 +15,18 @@ const STEPS: Step[] = [
   { key: 'read', n: 1, label: 'Read', icon: FileMagnifyingGlass },
   { key: 'heart', n: 2, label: 'Segment the LV', icon: Heart },
   { key: 'measure', n: 3, label: 'Measure', icon: ChartLineUp },
-  { key: 'vote', n: 4, label: 'Tools vote', icon: GitFork },
+  { key: 'vote', n: 4, label: 'Tool findings', icon: GitFork },
   { key: 'decide', n: 5, label: 'Check & arbitrate', icon: Brain },
   { key: 'report', n: 6, label: 'Verified report', icon: CheckCircle },
 ]
 
 const STATUS: Record<string, { label: string; tone: 'ok' | 'warn' | 'neutral'; text: string }> = {
-  consensus: { label: 'Tools agree', tone: 'ok', text: 'Every tool picked the same image, so no arbitration was needed.' },
-  plateau: { label: 'Neighbouring images', tone: 'ok', text: 'The tools picked adjacent images on a flat plateau, so no arbitration was needed.' },
+  consensus: { label: 'Clear choice', tone: 'ok', text: 'The evidence points clearly to one image, so no arbitration was needed.' },
+  plateau: { label: 'Neighbouring images', tone: 'ok', text: 'The leading images are neighbours on a flat plateau, so no arbitration was needed.' },
   borderline: { label: 'Borderline banding', tone: 'warn', text: 'The most even image still had heart muscle in a dark band, so the decision went to arbitration.' },
-  divergent: { label: 'Tools disagree', tone: 'warn', text: 'The tools picked images more than one step apart, so the decision went to arbitration.' },
-  single: { label: 'One tool only', tone: 'neutral', text: 'Only one tool produced a vote.' },
-  none: { label: 'Not applicable', tone: 'neutral', text: 'No tool could vote because the myocardium was not found.' },
+  divergent: { label: 'Close call', tone: 'warn', text: 'The evidence points to images more than one step apart, so the decision went to arbitration.' },
+  single: { label: 'One measure only', tone: 'neutral', text: 'Only one measure was available.' },
+  none: { label: 'Not applicable', tone: 'neutral', text: 'No tool could run because the myocardium was not found.' },
 }
 const ROUTE: Record<string, string> = {
   deterministic: 'Not needed',
@@ -445,28 +445,29 @@ function VotePanel({ result, cur, onPick }: { result: AnalysisResult; cur: numbe
       </Lede>
     )
   }
-  const markers = voteMarkers(d.votes)
-  const neural = d.votes.find((v) => v.key === 'neural')
+  const tools = toolsOf(d)
+  const markers = voteMarkers(tools)
+  const neural = tools.find((v) => v.key === 'neural')
   return (
     <>
-      <Lede title="Independent tools vote">
-        Each tool looks at the measurements from its own angle and names one image. They don't see each other's vote.
+      <Lede title="What each tool found">
+        Each tool looks at the measurements from its own angle and names the image it favours. They don't see each other's answer.
       </Lede>
       <ul className="votes walk-votes">
-        {d.votes.map((v) => (
+        {tools.map((v) => (
           <li key={v.key} className={v.enabled ? '' : 'off'}>
             <span className={`vote-dot ${VOTER[v.key]?.tone ?? ''}`} aria-hidden="true" />
             <span>{v.label}{VOTER[v.key] && <span className="mono caption"> ({VOTER[v.key].mark})</span>}</span>
             {v.enabled && v.image_no != null
               ? <button className="linkish mono" onClick={() => onPick(v.image_no!)}>image {v.image_no}</button>
-              : <span className="caption" title={v.note}><Prohibit size={12} aria-hidden="true" /> {v.enabled ? 'no vote' : 'off'}</span>}
+              : <span className="caption" title={v.note}><Prohibit size={12} aria-hidden="true" /> {v.enabled ? 'no finding' : 'off'}</span>}
           </li>
         ))}
       </ul>
       <Chart rows={rows} value={(r) => r.homogeneity} kind="line" cur={cur} onPick={onPick}
-             label="Votes on the homogeneity curve" fmt={(v) => v.toFixed(3)} markers={markers} height={140} />
+             label="Tool findings on the homogeneity curve" fmt={(v) => v.toFixed(3)} markers={markers} height={140} />
       {neural && !neural.enabled && (
-        <p className="caption">The ViT + BiLSTM ranker did not vote in this analysis. On held-out patients it changed little, and it makes each analysis slower.</p>
+        <p className="caption">The ViT + BiLSTM ranker is off for this analysis. Switch it on in the Engine card to add its finding; it makes each analysis slower.</p>
       )}
     </>
   )

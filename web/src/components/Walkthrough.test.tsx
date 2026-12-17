@@ -40,7 +40,7 @@ describe('Walkthrough', () => {
     expect(screen.getByText('LV myocardium')).toBeTruthy()
     expect(screen.getByText('900 px')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /Check & arbitrate/ }))
-    expect(screen.getByText('Tools disagree')).toBeTruthy()
+    expect(screen.getByText('Close call')).toBeTruthy()
     expect(screen.getByText('LLM arbitrated')).toBeTruthy()
     expect(screen.getByText('Image 2 sits inside the limit.')).toBeTruthy() // citation stripped
     expect(screen.getAllByRole('button', { name: '4' }).length).toBe(1)        // candidate chip

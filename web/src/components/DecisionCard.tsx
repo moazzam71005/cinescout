@@ -1,15 +1,16 @@
 import { ArrowRight, Brain, CheckCircle, GitFork, Scales, Prohibit } from '@phosphor-icons/react'
 import type { Decision } from '../api/client'
+import { toolsOf } from '../lib/markers'
 
 // The research Exp 13/18 architecture, drawn per case:
-// tools vote → consistency check → LLM arbitration (only on disagreement) → audited result.
+// what each tool found → consistency check → LLM arbitration (only on disagreement) → audited result.
 
 const STATUS: Record<Decision['status'], { label: string; tone: 'ok' | 'warn' | 'neutral' }> = {
-  consensus: { label: 'Tools agree', tone: 'ok' },
+  consensus: { label: 'Clear choice', tone: 'ok' },
   plateau: { label: 'Neighbouring images', tone: 'ok' },
   borderline: { label: 'Borderline banding', tone: 'warn' },
-  divergent: { label: 'Tools disagree', tone: 'warn' },
-  single: { label: 'One tool only', tone: 'neutral' },
+  divergent: { label: 'Close call', tone: 'warn' },
+  single: { label: 'One measure only', tone: 'neutral' },
   none: { label: 'Not applicable', tone: 'neutral' },
 }
 
@@ -36,9 +37,9 @@ export function DecisionCard({ d, finalImage }: { d: Decision; finalImage: numbe
 
       <ol className="flow">
         <li className="flow-step">
-          <span className="flow-k caption"><GitFork size={14} aria-hidden="true" /> 1 · Tools vote</span>
+          <span className="flow-k caption"><GitFork size={14} aria-hidden="true" /> 1 · What each tool found</span>
           <ul className="votes">
-            {d.votes.map((v) => (
+            {toolsOf(d).map((v) => (
               <li key={v.key} className={v.enabled ? '' : 'off'}>
                 <span>{v.label}</span>
                 {v.enabled

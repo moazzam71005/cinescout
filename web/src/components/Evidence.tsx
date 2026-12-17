@@ -9,7 +9,7 @@ type Tab = (typeof TABS)[number]
 export function Evidence({ result, highlight }: { result: AnalysisResult; highlight: number[] }) {
   const [tab, setTab] = useState<Tab>('metrics')
   const sel = result.selection
-  const mapVotes = result.decision?.votes.some((v) => v.key === 'nullmap' && v.enabled)
+  const nullTool = result.decision?.tools?.find((v) => v.key === 'nullmap' && v.enabled)
   const labels: Record<Tab, string> = {
     metrics: 'Measurements', nullmap: 'Band-null map', checks: `Checks (${result.issues.length})`, versions: 'Versions',
   }
@@ -71,7 +71,7 @@ export function Evidence({ result, highlight }: { result: AnalysisResult; highli
               <p className="caption" style={{ maxWidth: '38rem' }}>
                 For every pixel, the offset at which it is darkest (where a dark band passes through it). Pixels near the
                 recommended offset's colour would be banded at that offset.{' '}
-                {mapVotes ? 'One of the voting tools uses it.' : 'Shown as evidence only; no voting tool uses it.'}
+                {nullTool ? `The band-null distance tool reads this map and favours image ${nullTool.image_no}.` : 'The band-null distance tool reads this map.'}
               </p>
             </div>
           ) : <p className="muted">Not available: the heart muscle wasn't found.</p>

@@ -131,7 +131,7 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
               <span>
                 <b>Neural ranker</b>
                 <span className="caption" id="neural-hint">
-                  {neural ? 'A third tool votes on the image. Switch it off for faster results.' : 'Off. The two measurement tools vote, which is faster.'}
+                  {neural ? 'Adds the neural ranker\'s finding. Switch it off for faster results.' : 'Off, for faster results.'}
                 </span>
               </span>
               <input type="checkbox" role="switch" aria-label="Neural ranker" aria-describedby="neural-hint" checked={neural} disabled={submitting}

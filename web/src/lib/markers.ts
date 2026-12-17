@@ -4,8 +4,11 @@ export type Marker = { image_no: number; label: string; tone: 'accent' | 'ok' | 
 
 export const VOTER: Record<string, { mark: string; tone: Marker['tone'] }> = {
   homogeneity: { mark: 'H', tone: 'accent' }, banding: { mark: 'B', tone: 'band' },
-  nullmap: { mark: 'D', tone: 'warn' }, neural: { mark: 'N', tone: 'ok' },
+  banddepth: { mark: 'T', tone: 'band' }, nullmap: { mark: 'D', tone: 'warn' }, neural: { mark: 'N', tone: 'ok' },
 }
+
+/** What every tool found (older results carry only the votes). */
+export const toolsOf = (d: Decision): Decision['votes'] => (d.tools?.length ? d.tools : d.votes)
 
 /** One marker per image: tools that chose the same image share it ("H+B") instead of overprinting. */
 export function voteMarkers(votes: Decision['votes']): Marker[] {

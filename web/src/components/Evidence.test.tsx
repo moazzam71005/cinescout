@@ -7,7 +7,7 @@ const make = (signConfirmed: boolean, mapVotes: boolean) => ({
   issues: [], images: [], null_map_png: 'data:image/png;base64,iVBORw0KGgo=', timings_s: {}, versions: {},
   protocol: { min_hz: -150, step_hz: 25, sign_convention: signConfirmed ? 'inverted' : 'UNCONFIRMED', sign_confirmed: signConfirmed },
   selection: { image_no: 8, window: [8], abstain: false },
-  decision: { votes: mapVotes ? [{ key: 'nullmap', label: 'Band-null map', image_no: 8, enabled: true, note: '' }] : [] },
+  decision: { votes: [], tools: mapVotes ? [{ key: 'nullmap', label: 'Band-null map', image_no: 8, enabled: true, note: '' }] : [] },
 }) as unknown as AnalysisResult
 
 describe('Evidence', () => {
@@ -18,11 +18,11 @@ describe('Evidence', () => {
     expect(screen.getByText(/the scanner values are unconfirmed/)).toBeTruthy()
   })
 
-  it('says whether the band-null map took part in the vote', () => {
+  it('says which image the band-null distance favours', () => {
     const { rerender } = render(<Evidence result={make(true, false)} highlight={[]} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Band-null map' }))
-    expect(screen.getByText(/no voting tool uses it/)).toBeTruthy()
+    expect(screen.getByText(/The band-null distance tool reads this map\./)).toBeTruthy()
     rerender(<Evidence result={make(true, true)} highlight={[]} />)
-    expect(screen.getByText(/One of the voting tools uses it/)).toBeTruthy()
+    expect(screen.getByText(/favours image 8/)).toBeTruthy()
   })
 })

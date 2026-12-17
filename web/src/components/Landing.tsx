@@ -12,7 +12,7 @@ const STEPS = [
   ['Read', 'Patient details are removed as the DICOM files arrive. Images are ordered by instance number, so a missing one is reported.'],
   ['Segment', 'A U-Net outlines the left-ventricular muscle on every image. A majority vote gives one outline for all of them.'],
   ['Measure', 'Inside that outline: how even the signal is, and how much of the muscle sits in a dark band.'],
-  ['Decide', 'Two measurements each name an image. If they disagree, a language model chooses from the numbers only, and its answer is checked.'],
+  ['Decide', 'Each measurement tool names the image it favours. On a close call, a language model chooses from the numbers only, and its answer is checked.'],
   ['Explain', 'Every sentence of the report must cite a measurement. Sentences that fail the check are removed.'],
 ]
 const SAFETY = [

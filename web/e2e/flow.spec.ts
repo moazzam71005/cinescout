@@ -12,6 +12,13 @@ done.result.decision = {
     { key: 'banding', label: 'Banding detector (least myocardium in a band)', image_no: 8, enabled: true, note: '' },
     { key: 'neural', label: 'ViT + BiLSTM sequence ranker (Exp 17)', image_no: null, enabled: false, note: 'Not enabled in this deployment.' },
   ],
+  tools: [
+    { key: 'homogeneity', label: 'Signal homogeneity (1 − CoV)', image_no: 8, enabled: true, note: '' },
+    { key: 'banding', label: 'Banding detector (least myocardium in a band)', image_no: 8, enabled: true, note: '' },
+    { key: 'banddepth', label: 'Band depth (shallowest dark band over the myocardium)', image_no: 9, enabled: true, note: '' },
+    { key: 'nullmap', label: 'Band-null distance (heart muscle furthest from a dark band)', image_no: 8, enabled: true, note: '' },
+    { key: 'neural', label: 'ViT + BiLSTM sequence ranker', image_no: null, enabled: false, note: 'Off for this analysis.' },
+  ],
 }
 const shots = process.env.SHOTS_DIR
 
@@ -86,12 +93,13 @@ test('hero → sign in → upload → analysing → result → feedback', async 
   await walk.getByRole('tab', { name: /Measure/ }).click()
   await expect(walk.getByText('Homogeneity (1 − CoV), higher is more even')).toBeVisible()
   if (shots) await walk.screenshot({ path: `${shots}/3c-walk-measure.png` })
-  await walk.getByRole('button', { name: /Next: Tools vote/ }).click()
-  await expect(walk.getByRole('heading', { name: 'Independent tools vote' })).toBeVisible()
+  await walk.getByRole('button', { name: /Next: Tool findings/ }).click()
+  await expect(walk.getByRole('heading', { name: 'What each tool found' })).toBeVisible()
+  await expect(walk.getByText('Band depth (shallowest dark band over the myocardium)')).toBeVisible()
   if (shots) await walk.screenshot({ path: `${shots}/3d-walk-vote.png` })
   await walk.getByRole('tab', { name: /Check & arbitrate/ }).click()
   await expect(walk.getByRole('heading', { name: 'How this image was chosen' })).toBeVisible()
-  await expect(walk.getByText('Tools agree')).toBeVisible()
+  await expect(walk.getByText('Clear choice')).toBeVisible()
   if (shots) await walk.screenshot({ path: `${shots}/3e-walk-decide.png` })
   await walk.getByRole('tab', { name: /Verified report/ }).click()
   await expect(walk.getByText('Passed')).toBeVisible()

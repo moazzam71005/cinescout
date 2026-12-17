@@ -3,7 +3,7 @@ import { createPortal, flushSync } from 'react-dom'
 import type { AnalysisResult } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
 import { howChosen, limitOf, REASONING, standing, stripCitations } from '../lib/report'
-import { VOTER } from '../lib/markers'
+import { VOTER, toolsOf } from '../lib/markers'
 import { Curve } from './Curve'
 import { Wordmark } from './Wordmark'
 import './print.css'
@@ -34,8 +34,9 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
   const limit = limitOf(result)
   const of = (key: string) => report.sections.find((s) => s.key === key)
   const steps = REASONING.map(of).filter((s) => s != null)
-  const votes = (n: number) => (d?.votes ?? []).filter((v) => v.enabled && v.image_no === n).map((v) => VOTER[v.key]?.mark ?? '').join(' ')
-  const marks = (d?.votes ?? []).filter((v) => v.enabled).map((v) => `${VOTER[v.key]?.mark} = ${v.label.replace(/\s*\(.*\)/, '').toLowerCase()}`)
+  const tools = d ? toolsOf(d) : []
+  const votes = (n: number) => tools.filter((v) => v.enabled && v.image_no === n).map((v) => VOTER[v.key]?.mark ?? '').join(' ')
+  const marks = tools.filter((v) => v.enabled).map((v) => `${VOTER[v.key]?.mark} = ${v.label.replace(/\s*\(.*\)/, '').toLowerCase()}`)
   const homs = rows.map((r) => r.homogeneity ?? 0)
   const top = Math.max(0.001, ...rows.map((r) => r.banded_fraction ?? 0))
 
@@ -94,7 +95,7 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
       <section className="pr-all">
         <h2>All images</h2>
         <table>
-          <thead><tr><th>Image</th><th /><th>Offset</th><th>Homogeneity</th><th>Muscle in a dark band</th><th>Vote</th><th>Result</th></tr></thead>
+          <thead><tr><th>Image</th><th /><th>Offset</th><th>Homogeneity</th><th>Muscle in a dark band</th><th>Favoured by</th><th>Result</th></tr></thead>
           <tbody>
             {rows.map((r) => {
               const st = standing(r, result)
@@ -115,7 +116,7 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
         <p className="pr-note">
           Homogeneity: 1 is perfectly even signal over the heart muscle.
           {limit != null && ` Images with more than ${Math.round(limit * 100)}% of the muscle in a dark band are ruled out.`}
-          {marks.length > 0 && ` Votes: ${marks.join(', ')}.`}
+          {marks.length > 0 && ` Tools: ${marks.join(', ')}.`}
           {!protocol.sign_confirmed && ' Offsets are assumed from the image order.'}
         </p>
       </section>
