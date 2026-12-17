@@ -9,7 +9,7 @@ reports (Exp 11 to 18) had the same parts, but nothing checked them and some sen
 One request is the normal case: a free LLM account has a small daily quota, and the arbitration needs it more.
 
 Besides the general rules in verify.py, a reasoning sentence must agree with the measurements of the image it names,
-with the tools' votes and with the recommendation (check_reasoning).
+with what each tool found and with the recommendation (check_reasoning).
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ SYSTEM = (
     "- Copy numbers exactly. Do not calculate new numbers such as differences.\n"
     "- Words like highest, lowest, best, most, all, every or only need a ranking, vote or limit fact in the citation.\n"
     "- Never write that an image is the only one, unless it is the only image within the banding limit.\n"
-    "- Call the tools by the names given under votes and mention no other tool.\n"
+    "- Call the tools by the names given under tools and mention no other tool.\n"
     "- Do not mention Hz values, diagnosis, disease, motion, heart function or safety.\n"
     "Short, plain sentences. Reply with JSON only: "
     '{"evidence": [1-3 sentences: what each tool found], "weighing": [2-4 sentences: how the evidence fits together '
@@ -105,7 +105,8 @@ def check_reasoning(s: str, facts: dict[str, Fact], rows: list[ImageMetrics], vo
         if len(set(named)) != 1:
             return "a sentence with a decimal number or percentage must name exactly one image"
         r = by.get(named[0])
-        own = [] if r is None else [r.homogeneity, r.banded_fraction, r.banded_fraction * 100]
+        own = [] if r is None else [r.homogeneity, r.banded_fraction, r.banded_fraction * 100] + (
+            [] if r.trough_depth is None else [r.trough_depth, r.trough_depth * 100])
         own += [] if limit is None else [limit, limit * 100]
         for t in nums:
             x, nd = float(t.rstrip("% ")), len(t.rstrip("% ").partition(".")[2])
@@ -153,7 +154,7 @@ def check_reasoning(s: str, facts: dict[str, Fact], rows: list[ImageMetrics], vo
     for key, name in SHORT.items():
         short = name.removeprefix("the ")
         if key not in votes and re.search(rf"\b{short.split()[0] if key == 'neural' else short}\b", body, re.I):
-            return f"{name} did not vote, so do not mention it"
+            return f"{name} was not run in this analysis, so do not mention it"
         for m in re.finditer(rf"\b{short}\b[^.;,]{{0,30}}?{_VOTE}", body, re.I):
             if int(m.group(1)) != votes[key]:
                 return f"{name} named image {votes[key]}, not image {m.group(1)}"
@@ -228,7 +229,7 @@ def _trade_offs(facts: list[Fact], rows: list[ImageMetrics], pick: int, limit: f
     """Each voted or neighbouring image against the chosen one, worked out here so the LLM does not have to."""
     by = {r.image_no: r for r in rows if r.homogeneity is not None}
     ours, out = by[pick], []
-    for n in sorted({f.images[0] for f in facts if f.kind in ("vote", "neighbour")} - {pick}):
+    for n in sorted({f.images[0] for f in facts if f.kind in ("vote", "tool", "neighbour")} - {pick}):
         r = by[n]
         dh = round(r.homogeneity, 3) - round(ours.homogeneity, 3)
         db = round(r.banded_fraction, 3) - round(ours.banded_fraction, 3)
@@ -255,12 +256,13 @@ def _readable(f: Fact) -> dict:
 def write_reasoning(facts: list[Fact], rows: list[ImageMetrics], sign_confirmed: bool, pick: int, decision,
                     limit: float | None, llm: Callable[[str, str], str]) -> Reasoning:
     by_id = {f.id: f for f in facts}
-    votes = {v.key: v.image_no for v in decision.votes if v.enabled} if decision else {}
+    tools = (getattr(decision, "tools", None) or decision.votes) if decision else []
+    votes = {v.key: v.image_no for v in tools if v.enabled}
     task = {"recommended_image": pick, "facts": [_readable(f) for f in facts if f.kind not in HIDDEN],
             "glossary": {"homogeneity": GLOSSARY["homogeneity"], "heart muscle banded": GLOSSARY["banded_fraction"],
-                         "acceptable images": GLOSSARY["window"]}}
+                         "band depth": GLOSSARY["band_depth"], "acceptable images": GLOSSARY["window"]}}
     if decision is not None:
-        task["tools"] = {"status": decision.status, "votes": {SHORT[k]: n for k, n in votes.items()}}
+        task["tools"] = {"favoured_image": {SHORT[k]: n for k, n in votes.items()}}
         if decision.route == "llm":
             task["arbitration"] = {"chosen": decision.llm_image, "rationale": decision.rationale}
     if limit is not None:

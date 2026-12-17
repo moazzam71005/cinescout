@@ -167,6 +167,11 @@ export interface components {
             audit_notes: string[];
             /** Model */
             model: string | null;
+            /**
+             * Tools
+             * @default []
+             */
+            tools: components["schemas"]["VoteOut"][];
         };
         /** ErrorBody */
         ErrorBody: {

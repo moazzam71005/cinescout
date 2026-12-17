@@ -16,6 +16,7 @@ from .select import Selection
 GLOSSARY = {
     "homogeneity": "how even the signal is over the heart muscle (1 = perfectly even). Higher is better.",
     "banded_fraction": "share of heart-muscle pixels darker than 60% of the average, i.e. inside a dark band. Lower is better.",
+    "band_depth": "how far the darkest 5% of heart-muscle pixels fall below the average; a deep dark band gives a large value. Lower is better.",
     "null_distance_hz": "how far, in Hz, this offset is from the offsets at which heart pixels go dark. Higher is better.",
     "window": "neighbouring images whose homogeneity is within 5% of the best; all are acceptable.",
 }
@@ -49,7 +50,8 @@ def pct(x: float) -> str:
 
 
 SHORT = {"homogeneity": "the homogeneity measure", "banding": "the banding detector",
-         "nullmap": "the band-null distance", "neural": "the neural ranker"}
+         "banddepth": "the band-depth measure", "nullmap": "the band-null distance", "neural": "the neural ranker"}
+TOOL_ORDER = ("homogeneity", "banding", "banddepth", "nullmap", "neural")
 
 
 def build_evidence(rows: list[ImageMetrics], sign_confirmed: bool, missing: list[int],
@@ -118,6 +120,8 @@ def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
     add("banded_fraction", f"banded fraction of image {p.image_no}", round(p.banded_fraction, 3), "", [p.image_no])
     if p.null_distance_hz is not None:
         add("null_distance", f"null distance of image {p.image_no}", round(p.null_distance_hz, 1), "Hz", [p.image_no])
+    if p.trough_depth is not None:
+        add("band_depth", f"band depth of image {p.image_no}", round(p.trough_depth, 3), "", [p.image_no])
     order = [r.image_no for r in rows]
     i = order.index(sel.image_no)
     for j in (i - 1, i + 1):
@@ -135,8 +139,15 @@ def build_facts(rows: list[ImageMetrics], sel: Selection, sign_confirmed: bool,
     if limit is not None:
         out = [r.image_no for r in valid if r.banded_fraction > limit]
         add("ruled_out", "images above the banding limit", out, "", out)
+    voted = {v.key for v in votes or [] if v.enabled}
+    tools = [t for t in getattr(decision, "tools", None) or [] if t.enabled and t.key not in voted]
+    for t in tools:   # the other tools' findings, phrased exactly like the votes
+        add("tool", f"{SHORT.get(t.key, t.key)} favours image", t.image_no, "", [t.image_no])
+        r = by[t.image_no]
+        if t.key == "banddepth" and t.image_no != sel.image_no:
+            add("band_depth", f"band depth of image {r.image_no}", round(r.trough_depth, 3), "", [r.image_no])
     known = {f.images[0] for f in F if f.kind in ("candidate", "neighbour")} | {sel.image_no}
-    for v in votes or []:
+    for v in list(votes or []) + tools:
         if v.enabled and v.image_no not in known:
             r = by[v.image_no]
             known.add(v.image_no)
@@ -201,26 +212,38 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
         rec.append(f"Images {lo} to {hi} are also acceptable [{win.id}]." if lo != hi
                    else f"No neighbouring image is within the acceptable range [{win.id}].")
 
-    votes = [f for f in facts if f.kind == "vote"]
+    order = {v: i for i, v in enumerate(SHORT.values())}
+    votes = sorted((f for f in facts if f.kind in ("vote", "tool")),
+                   key=lambda f: order.get(f.label.replace(" favours image", ""), 99))
     vids = ",".join(f.id for f in votes)
     phrases = [f"{f.label.replace(' favours image', '')} favours image {f.value}" for f in votes]
-    named = " and ".join([", ".join(phrases[:-1]), phrases[-1]] if len(phrases) > 1 else phrases)
     route = decision.route if decision is not None else None
     found = [f"{p[0].upper()}{p[1:]} [{f.id}]." for p, f in zip(phrases, votes)]
     found.append(f"Image {n} has the most even signal over the heart muscle, with homogeneity "
                  f"{hom.value:.3f} [{hom.id},{rank.id}]." if rank.value[0] == n else
                  f"Image {n} has homogeneity {hom.value:.3f} [{hom.id}].")
     found.append(f"{pct(bfm.value)} of the heart muscle in image {n} lies inside a dark band [{bfm.id}].")
+    depth = _f(facts, "band_depth", lambda f: f.images == pick.images)
+    if depth is not None:
+        found.append(f"In image {n} the darkest heart-muscle pixels are {pct(depth.value)} below the average "
+                     f"[{depth.id}].")
 
     weigh = []
     if len(votes) >= 2:
         if len({f.value for f in votes}) == 1:
-            weigh.append(f"The tools agree on image {votes[0].value} [{vids}].")
-        elif decision is not None and not decision.needs_arbitration:
-            weigh.append(f"The tools point to neighbouring images, which counts as agreement, so the image with the "
-                         f"more even signal is kept [{vids},{rank.id}].")
+            weigh.append(f"Every tool favours image {votes[0].value} [{vids}].")
         else:
-            weigh.append(f"The tools disagreed: {named} [{vids}].")
+            groups: dict[int, list[str]] = {}
+            for f in votes:
+                groups.setdefault(f.value, []).append(f.label.replace(" favours image", ""))
+            first = True
+            parts = []
+            for img, names in groups.items():
+                who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+                parts.append(f"image {img} is favoured by {who}" if first else f"image {img} by {who}")
+                first = False
+            text = "; ".join(parts)
+            weigh.append(f"{text[0].upper()}{text[1:]} [{vids}].")
     if route == "llm":
         weigh.append(f"The LLM arbitrator weighed the candidates and chose image {n} "
                      f"[{pick.id},{_f(facts, 'decision').id}].")
@@ -243,9 +266,9 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
                  if len(w) > 1 else f"The strongest banding over the heart is in image {w[0]} [{worst.id}].")
 
     cav = []
-    if decision is not None and decision.needs_arbitration and route != "llm" and len(votes) >= 2:
-        cav.append(f"The tools disagreed ({named}) and no arbitration result was available, so the "
-                   f"homogeneity choice is shown [{vids}]." if len({f.value for f in votes}) > 1 else
+    if decision is not None and decision.needs_arbitration and route != "llm":
+        cav.append(f"No arbitration result was available, so image {n}, the image with the most even signal, is shown "
+                   f"[{pick.id},{rank.id}]." if decision.status != "borderline" else
                    f"The banding over image {n} is borderline and no arbitration result was available [{bfm.id}].")
     if not sign.value:
         cav.append(f"The Hz values of this series are not confirmed, so use the image number rather than a Hz value [{sign.id}].")

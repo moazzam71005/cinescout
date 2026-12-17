@@ -440,6 +440,14 @@
        }
       ],
       "title": "Model"
+     },
+     "tools": {
+      "items": {
+       "$ref": "#/components/schemas/VoteOut"
+      },
+      "type": "array",
+      "title": "Tools",
+      "default": []
      }
     },
     "type": "object",

@@ -53,6 +53,7 @@ class Decision:
     rationale: list[str] = field(default_factory=list)
     audit_notes: list[str] = field(default_factory=list)
     model: Optional[str] = None
+    tools: list[Vote] = field(default_factory=list)   # what every measurement tool found (evidence for the report)
 
     @property
     def needs_arbitration(self) -> bool:
@@ -100,6 +101,45 @@ def cast_votes(rows: list[ImageMetrics], sel: Selection, cfg: dict,
             note = "Not enabled for this analysis."
         votes.append(Vote(key, c["label"], img, bool(c["enabled"] and img is not None), note))
     return votes
+
+
+TOOLS = {   # every tool CineScout runs; each names the image it favours
+    "homogeneity": "Signal homogeneity (1 − CoV)",
+    "banding": "Banding detector (least myocardium in a band)",
+    "banddepth": "Band depth (shallowest dark band over the myocardium)",
+    "nullmap": "Band-null distance (heart muscle furthest from a dark band)",
+    "neural": "ViT + BiLSTM sequence ranker",
+}
+
+
+def find_tools(rows: list[ImageMetrics], sel: Selection, neural: Optional[dict[int, float]] = None) -> list[Vote]:
+    """The image each tool favours, for the evidence shown to the reader. Ties -> higher homogeneity, then nearer
+    the centre of the sweep."""
+    valid = [r for r in rows if r.homogeneity is not None]
+    tie = lambda r: (r.homogeneity, -abs(r.offset_hz))  # noqa: E731
+    out = []
+    for key, label in TOOLS.items():
+        img, note = None, ""
+        if valid:
+            if key == "homogeneity":
+                img = max(valid, key=tie).image_no
+            elif key == "banding":
+                lo = min(r.banded_fraction for r in valid)
+                img = max((r for r in valid if abs(r.banded_fraction - lo) < 1e-4), key=tie).image_no
+            elif key == "banddepth":
+                lo = min(r.trough_depth for r in valid)
+                img = max((r for r in valid if abs(r.trough_depth - lo) < 1e-4), key=tie).image_no
+            elif key == "nullmap":
+                nd = [r for r in valid if r.null_distance_hz is not None]
+                if nd:
+                    img = max(nd, key=lambda r: (r.null_distance_hz,) + tie(r)).image_no
+            elif neural:
+                img = max(neural, key=neural.get)
+                note = f"score {neural[img]:.2f} (softmax over the series)"
+            else:
+                note = "Off for this analysis. Switch on the neural ranker in the Engine card."
+        out.append(Vote(key, label, img, img is not None, note))
+    return out
 
 
 def consistency(rows: list[ImageMetrics], sel: Selection, votes: list[Vote], cfg: dict) -> str:
@@ -271,6 +311,7 @@ def decide(rows: list[ImageMetrics], sel: Selection, cfg: dict,
     dec = Decision(status=status, route="deterministic", votes=votes, stage_a_image=sel.image_no,
                    final_image=None if sel.abstain else sel.image_no,
                    confidence={"consensus": "high", "plateau": "high", "single": "medium"}.get(status, "low"))
+    dec.tools = find_tools(rows, sel, neural)
     if not dec.needs_arbitration:
         return sel, dec
     dec.candidates = candidates_for(rows, votes, cfg)

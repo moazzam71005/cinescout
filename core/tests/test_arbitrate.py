@@ -64,7 +64,7 @@ def test_divergent_is_arbitrated_and_report_verifies():
     report = template_report(facts, sel, dec)
     assert not verify_report(report, facts, list(range(1, 14)), True)
     text = " ".join(s for sec in report for s in sec["sentences"])
-    assert "disagreed" in text and "LLM arbitrator" in text and dec.rationale[0] in text
+    assert "favoured by" in text and "LLM arbitrator" in text and dec.rationale[0] in text
 
 
 def test_llm_choice_outside_candidates_is_rejected():
@@ -86,7 +86,7 @@ def test_no_key_keeps_stage_a_with_verified_caveat():
     facts = build_facts(DIVERGENT, sel, True, [], dec.votes, dec.candidates, dec, CFG["arbitration"]["reject_bfm"])
     report = template_report(facts, sel, dec)
     assert not verify_report(report, facts, list(range(1, 14)), True)
-    assert any("no arbitration result" in s for sec in report for s in sec["sentences"])
+    assert any("no arbitration result" in s.lower() for sec in report for s in sec["sentences"])
 
 
 def test_llm_error_falls_back():

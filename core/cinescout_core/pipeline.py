@@ -29,7 +29,7 @@ Stage = Literal["queued", "reading", "checking", "segmenting", "measuring", "sel
                 "explaining", "done", "failed"]
 STAGE_LABELS: dict[str, str] = {
     "queued": "Waiting in line", "reading": "Reading files", "checking": "Checking series",
-    "segmenting": "Segmenting the left ventricle", "measuring": "Measuring banding", "selecting": "Tools vote and arbitrate",
+    "segmenting": "Segmenting the left ventricle", "measuring": "Measuring banding", "selecting": "Weighing the evidence",
     "explaining": "Writing explanation", "done": "Done", "failed": "Stopped",
 }
 
@@ -83,6 +83,7 @@ class DecisionOut(BaseModel):
     rationale: list[str]
     audit_notes: list[str]
     model: Optional[str]
+    tools: list[VoteOut] = []   # the image every measurement tool favours
 
 
 class FactOut(BaseModel):
@@ -245,7 +246,7 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
             neural_scores = _neural_scores(series.images, series.instance_numbers)
             if neural_scores is None:
                 issues.append(Issue(code="NEURAL_UNAVAILABLE", severity="warn",
-                                    message="The neural ranker could not run, so only the two measurement tools voted.",
+                                    message="The neural ranker could not run, so its finding is not included.",
                                     fix="No action needed. The server log has the reason."))
         sel, dec = decide(rows, sel, cfg,
                           lambda votes, cands: build_evidence(rows, sign_confirmed, missing, votes, cands, limit),

@@ -315,7 +315,7 @@ def test_hz_values_are_not_given_to_the_reasoning_llm():
     ("Image 8 was chosen although its signal is less even than that of image 7 [F1].", "wrong way round"),
     ("Image 7 has a higher homogeneity [F1].", "wrong way round"),
     ("Image 8 is the only image within the limit [F1].", "only one image"),
-    ("The neural ranker also favours image 8 [F1].", "did not vote"),
+    ("The neural ranker also favours image 8 [F1].", "was not run"),
     ("The banding detector ranked image 8 first [F1].", "named image 7"),
     ("Both tools agree on image 8 [F1].", "did not name the same"),
     ("Image 2 is within the banding limit [F1].", "above the banding limit"),
