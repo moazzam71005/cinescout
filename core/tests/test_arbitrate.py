@@ -157,6 +157,7 @@ def _fake_groq(monkeypatch, replies):
     def post(url, **kw):
         status, headers = replies[seen["requests"]]
         seen["requests"] += 1
+        seen["max_tokens"] = kw["json"].get("max_tokens")
         return httpx.Response(status, headers=headers, request=httpx.Request("POST", url),
                               json={"choices": [{"message": {"content": "{}"}}]})
     monkeypatch.setenv("LLM_API_KEY", "test")
@@ -170,7 +171,16 @@ def test_short_rate_limit_is_waited_out_once(monkeypatch):
     from cinescout_core.arbitrate import groq_call
     seen = _fake_groq(monkeypatch, [(429, {"retry-after": "3"}), (200, {})])
     assert groq_call(12)("s", "u") == "{}"
-    assert seen == {"slept": [3.0], "requests": 2}
+    assert seen == {"slept": [3.0], "requests": 2, "max_tokens": 480}
+
+
+def test_answer_length_is_capped(monkeypatch):
+    """Without max_tokens the provider assumes 2,048 output tokens and refuses a model limited to 1,000 a minute."""
+    from cinescout_core.arbitrate import groq_call
+    seen = _fake_groq(monkeypatch, [(200, {})])
+    monkeypatch.setenv("LLM_MAX_TOKENS", "300")
+    groq_call(12)("s", "u")
+    assert seen["max_tokens"] == 300
 
 
 @pytest.mark.parametrize("replies, requests", [

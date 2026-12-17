@@ -226,8 +226,13 @@ def groq_call(timeout: float) -> LLMFn:
 
     LLM_MAX_RETRY_WAIT_S caps the rate-limit wait. The default keeps a reader from waiting long; an evaluation
     can raise it so that throttling is not mistaken for an arbitration result.
+
+    LLM_MAX_TOKENS caps each answer. Without a cap the provider assumes a long answer (2,048 tokens) and
+    refuses the request outright when the model allows fewer output tokens per minute (1,000 on Groq's
+    free tier). Arbitration and reasoning answers are short JSON, well under the default of 480.
     """
     limit = float(os.environ.get("LLM_MAX_RETRY_WAIT_S", "10"))
+    max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "480"))
 
     def call(system: str, user: str) -> str:
         try:
@@ -246,7 +251,7 @@ def groq_call(timeout: float) -> LLMFn:
         r = httpx.post(
             os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions",
             headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
-            json={"model": llm_model(), "temperature": 0, "response_format": {"type": "json_object"},
+            json={"model": llm_model(), "temperature": 0, "max_tokens": max_tokens, "response_format": {"type": "json_object"},
                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
             timeout=timeout)
         _note_quota(r.headers)
