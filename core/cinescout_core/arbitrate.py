@@ -212,6 +212,24 @@ def quota_is_low() -> bool:
     return _quota is not None and _quota[0] < RESERVED_REQUESTS and time.time() - _quota[1] < 1800
 
 
+_usage = {"requests": 0, "input_tokens": 0, "output_tokens": 0}   # since the process started
+
+
+def _note_usage(body: dict) -> None:
+    """Count the tokens of one answer. Only the counts are logged, never the prompt or the answer."""
+    u = body.get("usage") or {}
+    tokens_in, tokens_out = int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+    _usage["requests"] += 1
+    _usage["input_tokens"] += tokens_in
+    _usage["output_tokens"] += tokens_out
+    log.info("LLM request used %d input and %d output tokens", tokens_in, tokens_out)
+
+
+def llm_usage() -> dict[str, int]:
+    """Answered LLM requests and their tokens since the process started."""
+    return dict(_usage)
+
+
 def retry_wait(r: httpx.Response, limit: float) -> float | None:
     """Seconds to wait before repeating a rate-limited request, or None when the server asks for more than `limit`."""
     try:
@@ -271,7 +289,9 @@ def groq_call(timeout: float) -> LLMFn:
             timeout=timeout)
         _note_quota(r.headers)
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        body = r.json()
+        _note_usage(body)
+        return body["choices"][0]["message"]["content"]
     return call
 
 

@@ -183,6 +183,22 @@ def test_answer_length_is_capped(monkeypatch):
     assert seen["max_tokens"] == 300
 
 
+def test_token_usage_is_counted_and_logged_without_the_text(monkeypatch, caplog):
+    import httpx
+    from cinescout_core import arbitrate
+    _fake_groq(monkeypatch, [])
+    body = {"choices": [{"message": {"content": "the answer"}}], "usage": {"prompt_tokens": 1200, "completion_tokens": 90}}
+    monkeypatch.setattr(arbitrate.httpx, "post",
+                        lambda url, **kw: httpx.Response(200, request=httpx.Request("POST", url), json=body))
+    before = arbitrate.llm_usage()
+    with caplog.at_level("INFO", logger=arbitrate.__name__):
+        arbitrate.groq_call(12)("system text", "user text")
+    after = arbitrate.llm_usage()
+    assert {k: after[k] - before[k] for k in after} == {"requests": 1, "input_tokens": 1200, "output_tokens": 90}
+    assert "1200 input and 90 output" in caplog.text
+    assert not any(t in caplog.text for t in ("the answer", "system text", "user text"))
+
+
 @pytest.mark.parametrize("value", ["480   # longest answer", "many", "0", "-5", "nan", "inf", ""])
 def test_unusable_number_setting_falls_back_to_the_default(monkeypatch, value):
     from cinescout_core.arbitrate import groq_call
