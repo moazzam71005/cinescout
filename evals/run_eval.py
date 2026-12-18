@@ -81,12 +81,15 @@ def main():
                     help="v0.2: call the LLM arbitrator on disagreements (needs LLM_API_KEY); off = Stage-A fallback")
     ap.add_argument("--neural-scores", default=None,
                     help="held-out ViT+BiLSTM scores from neural_loocv.py (adds the neural voter, out-of-sample)")
+    ap.add_argument("--limit", type=int, default=None, help="only the first N patients: a smoke test, needs --out")
     ap.add_argument("--out", default=None, help="default: evals/results/<selector>.json")
     args = ap.parse_args()
+    if args.limit is not None and (args.limit < 1 or args.out is None):
+        ap.error("--limit needs a positive number and --out, so that a partial run never replaces a full result")
 
     gt = load_gt(args.gt)
     neural_held = json.loads(Path(args.neural_scores).read_text()) if args.neural_scores else {}
-    folders = sorted(p for p in Path(args.data).iterdir() if p.is_dir() and p.name not in EXCLUDE)
+    folders = sorted(p for p in Path(args.data).iterdir() if p.is_dir() and p.name not in EXCLUDE)[:args.limit]
     seg = Segmenter.shared()
     cfg = load_config()
     cases, mapping, explain_rows = [], {}, []
