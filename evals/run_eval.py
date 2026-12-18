@@ -26,6 +26,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core"))
 
+from cinescout_core.arbitrate import llm_model, llm_usage  # noqa: E402
 from cinescout_core.ingest import read_folder  # noqa: E402
 from cinescout_core.pipeline import analyse  # noqa: E402
 from cinescout_core.segment import Segmenter  # noqa: E402
@@ -178,6 +179,10 @@ def main():
             "same": sum(err(c, "pred") == err(c, "stage_a") for c in llm),
             "stage_a_all": summarise([{**c, "sa": c["stage_a"] or 0} for c in cases], "sa"),
         }
+    used = llm_usage()
+    if used["requests"]:
+        out["llm_usage"] = {"model": llm_model(), **used,
+                            "per_case": {k: round(v / len(cases), 1) for k, v in used.items()}}
     if prof:
         out["profile_d18"] = {"rows": prof,
                               "mean_per_image_s": round(statistics.mean(r["per_image_s"] for r in prof), 2),
@@ -190,7 +195,7 @@ def main():
     local = Path(args.out).with_name("case_mapping.local.json")
     local.write_text(json.dumps(mapping, indent=1))
     print(json.dumps({k: out[k] for k in ("selector_all", "baseline_constant_image8", "gt_in_window",
-                                          "abstained", "latency_s", "arbitration_v0_2") if k in out}, indent=1))
+                                          "abstained", "latency_s", "arbitration_v0_2", "llm_usage") if k in out}, indent=1))
     if prof:
         print("profile", {k: v for k, v in out["profile_d18"].items() if k != "rows"})
     if golden:
