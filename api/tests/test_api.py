@@ -91,10 +91,12 @@ def test_queue_full_503(tmp_path, monkeypatch):
         first = upload(c, files).json()["id"]
         while c.get(f"/api/analyses/{first}").json()["stage"] == "queued":
             time.sleep(0.02)
-        codes = [202] + [upload(c, files).status_code for _ in range(4)]
+        answers = [upload(c, files) for _ in range(4)]
+        codes = [202] + [r.status_code for r in answers]
         gate.set()
     # 1 running + 3 waiting accepted, the 5th refused
     assert codes.count(202) == 4 and codes[-1] == 503
+    assert answers[-1].headers["retry-after"] == "60"
 
 
 def test_temp_dir_deleted_after_job(client):

@@ -161,7 +161,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
         try:
             job = store.submit(data, **({} if neural is None else {"neural": neural}))
         except QueueFull:
-            raise HTTPException(503, "CineScout is analysing other series. Try again in a minute.")
+            raise HTTPException(503, "CineScout is analysing other series. Try again in a minute.",
+                                headers={"Retry-After": "60"})
         return JobCreated(id=job.id)
 
     @app.get("/api/analyses/{job_id}", response_model=JobStatus, responses={404: {"model": ErrorBody}})
