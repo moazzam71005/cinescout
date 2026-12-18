@@ -130,6 +130,15 @@ def test_session_checks_access_code(client):
     assert client.get("/api/session", headers={"x-access-code": "cine"}).status_code == 204
 
 
+def test_api_answers_are_never_cached(client):
+    jid = upload(client, series_files()).json()["id"]
+    wait(client, jid)
+    done = client.get(f"/api/analyses/{jid}")
+    refused = client.get("/api/session", headers={"x-access-code": "wrong"})
+    assert done.status_code == 200 and refused.status_code == 401
+    assert done.headers["cache-control"] == refused.headers["cache-control"] == "no-store"
+
+
 def test_unknown_api_path_is_a_json_404_but_app_routes_get_the_web_page(tmp_path, monkeypatch):
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<title>CineScout</title>")

@@ -120,6 +120,14 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
                 return JSONResponse({"detail": "That access code didn't work."}, status_code=401)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def no_store(request: Request, call_next):
+        """Results hold scan images, so no browser or proxy may keep a copy. Added last: it also covers the 401s."""
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.get("/api/health", response_model=Health)
     def health():
         return Health(ok=True, version=__version__, selector=f"{cfg['method']}-v{cfg['version']}",
