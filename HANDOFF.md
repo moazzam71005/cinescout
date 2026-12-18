@@ -93,5 +93,5 @@ Set `DEMO_ACCESS_CODE` to something other than `demo` before sharing a link.
 - Docker wasn't installed on the build laptop, so the first real image build is the Space/CI build — check its log.
 - The LLM also writes the report's reasoning (on when `LLM_API_KEY` is set; `LLM_REPORT_ENABLED=false` turns it off).
   Groq's free tier allows 100 requests a day. An analysis normally uses 1 or 2, and reasoning stops when 10 are left so
-  that arbitration still works. `run_eval.py --llm` on all 25 cases uses a large part of a day's quota.
+  that arbitration still works. It also allows 1,000 output tokens a minute, which is why `LLM_MAX_TOKENS` is 480. `run_eval.py --llm` on all 25 cases uses a large part of a day's quota.
 - Results live in memory for 30 minutes; feedback is kept only if `FEEDBACK_REPO` is set.

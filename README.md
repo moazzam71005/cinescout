@@ -124,6 +124,7 @@ cd core && pytest -q        # synthetic phantom DICOM; no patient data
 cd api && pytest -q
 cd web && npm run lint && npm test && npm run e2e     # lint, unit tests + Playwright flows against a recorded synthetic fixture
 python evals/run_eval.py --data <1st_cohort_SAX dir> --gt <GT xlsx> [--seg-golden <research repo>] [--profile] [--llm]
+python evals/run_eval.py --data <dir> --gt <xlsx> --limit 2 --out <file>    # smoke test on the first 2 patients
 python evals/verify_pipeline.py --data <1st_cohort_SAX dir>   # de-identification, metrics, report checks
 python evals/make_demo_scan.py --series <one series dir>      # landing-page demo data; rerun if the selector changes
 python evals/system_test.py --data <1st_cohort_SAX dir>       # real server, real requests; build the web app first
@@ -149,6 +150,17 @@ After changing API models: `python api/export_openapi.py && cd web && npm run ge
 | `NEURAL_VOTER`, `NEURAL_WEIGHTS` | off, `core/weights/vit_bilstm.pt` | whether the "Neural ranker" switch in the workspace starts on. The ViT + BiLSTM third voter needs `pip install transformers` and adds ~20–35 s per analysis |
 | `QUEUE_MAX_WAITING`, `MAX_RESULTS`, `RESULT_TTL_S` | 3, 50, 1800 | job queue bounds |
 | `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | 60, 40 | upload limits |
+
+## Running it for more users
+
+- **LLM use.** The server logs the tokens of every LLM request, and `run_eval.py` writes the total to `llm_usage`. In a
+  2-patient check an analysis used 1.5 requests, about 2,200 input and 400 output tokens. Multiply by your provider's
+  current prices for the cost. Without an LLM, Stage A and the template report still work.
+- **Another provider or an on-site model.** Set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` to any OpenAI-compatible
+  server that supports JSON replies. Run `run_eval.py --arbitrate --llm` again first: accuracy was measured with the default model.
+- **More analyses at once.** Jobs and results live in the memory of one process, so keep `--workers 1`. The log line
+  `analysis done: waited … s, ran … s` shows when the queue becomes the bottleneck. Beyond that, run one instance per
+  site, or move the job store to a shared queue (not built yet).
 
 ## Owners
 core: _tbd_ · API/ops: _tbd_ · web: _tbd_
