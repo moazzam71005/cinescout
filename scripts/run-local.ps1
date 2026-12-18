@@ -34,7 +34,8 @@ $dotenv = Join-Path $root ".env"
 if (Test-Path $dotenv) {
   Get-Content $dotenv | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*\s*=' } | ForEach-Object {
     $k, $v = $_ -split '=', 2
-    Set-Item -Path "env:$($k.Trim())" -Value $v.Trim().Trim('"')
+    $v = ($v -replace '\s+#.*$', '').Trim().Trim('"')   # "480   # a note" -> 480
+    Set-Item -Path "env:$($k.Trim())" -Value $v
   }
   Write-Host "Loaded settings from .env"
 }
