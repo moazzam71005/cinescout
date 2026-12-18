@@ -183,6 +183,16 @@ def test_answer_length_is_capped(monkeypatch):
     assert seen["max_tokens"] == 300
 
 
+@pytest.mark.parametrize("value", ["480   # longest answer", "many", "0", "-5", "nan", "inf", ""])
+def test_unusable_number_setting_falls_back_to_the_default(monkeypatch, value):
+    from cinescout_core.arbitrate import groq_call
+    seen = _fake_groq(monkeypatch, [(200, {})])
+    monkeypatch.setenv("LLM_MAX_TOKENS", value)
+    monkeypatch.setenv("LLM_MAX_RETRY_WAIT_S", value)
+    assert groq_call(12)("s", "u") == "{}"
+    assert seen["max_tokens"] == 480
+
+
 @pytest.mark.parametrize("replies, requests", [
     ([(429, {"retry-after": "600"})], 1),   # longer than a reader should wait
     ([(429, {}), (429, {})], 2),            # still limited after the retry

@@ -221,6 +221,21 @@ def retry_wait(r: httpx.Response, limit: float) -> float | None:
     return wait if wait <= limit else None
 
 
+def _env_number(name: str, default: float, lowest: float) -> float:
+    """A numeric setting. A typo must not stop the analysis, so an unusable value is logged and replaced."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if lowest <= value < float("inf"):
+        return value
+    log.warning("%s is not a usable number; using %g", name, default)
+    return default
+
+
 def groq_call(timeout: float) -> LLMFn:
     """One retry on a dropped connection or a short rate limit; anything else falls back to Stage A.
 
@@ -231,8 +246,8 @@ def groq_call(timeout: float) -> LLMFn:
     refuses the request outright when the model allows fewer output tokens per minute (1,000 on Groq's
     free tier). Arbitration and reasoning answers are short JSON, well under the default of 480.
     """
-    limit = float(os.environ.get("LLM_MAX_RETRY_WAIT_S", "10"))
-    max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "480"))
+    limit = _env_number("LLM_MAX_RETRY_WAIT_S", 10, lowest=0)
+    max_tokens = int(_env_number("LLM_MAX_TOKENS", 480, lowest=1))
 
     def call(system: str, user: str) -> str:
         try:
