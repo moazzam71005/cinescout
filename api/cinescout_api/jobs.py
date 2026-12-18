@@ -115,7 +115,7 @@ class JobStore:
                 job = self.jobs.get(jid)
             if job is None:  # expired while queued
                 continue
-            final = "failed"
+            final, started = "failed", time.time()
             try:
                 job.stage = "reading"
                 root = Path(job.tmp.name)
@@ -138,4 +138,7 @@ class JobStore:
             finally:
                 job.cleanup()          # always before the final stage becomes visible
                 job.finished = time.time()
+                # for sizing the server: no file names, results or patient data
+                log.info("analysis %s: waited %.1f s, ran %.1f s, %d files", final, started - job.created,
+                         job.finished - started, job.n_files)
                 job.stage = final

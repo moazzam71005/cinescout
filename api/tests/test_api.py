@@ -141,6 +141,15 @@ def test_api_answers_are_never_cached(client):
     assert done.headers["cache-control"] == refused.headers["cache-control"] == "no-store"
 
 
+def test_job_timing_is_logged_without_file_names(client, caplog):
+    files = [(f"Patient-Secret-{n}", b) for n, b in series_files()]
+    with caplog.at_level("INFO", logger="cinescout_api.jobs"):
+        wait(client, upload(client, files).json()["id"])
+    line = next(r.getMessage() for r in caplog.records if r.name == "cinescout_api.jobs")
+    assert line.startswith("analysis done: waited") and f"{len(files)} files" in line
+    assert "Secret" not in caplog.text
+
+
 def test_unknown_api_path_is_a_json_404_but_app_routes_get_the_web_page(tmp_path, monkeypatch):
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<title>CineScout</title>")
