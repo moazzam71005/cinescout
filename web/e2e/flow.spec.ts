@@ -235,3 +235,25 @@ test('printing gives a clean report instead of the app', async ({ page }) => {
   await page.evaluate(() => dispatchEvent(new Event('afterprint')))
   await expect(doc).toHaveCount(0)
 })
+
+test('a scout without a good offset shows the beta scanner advice', async ({ page }) => {
+  await mockApi(page)
+  await page.route('**/api/analyses/fixture', (r) => r.fulfill({ json: { ...done, result: { ...done.result, advice: {
+    level: 'reshim', headline: 'No offset is good enough: re-shim and repeat the scout', version: '0.1.0-beta',
+    findings: ['Every image is above the banding limit of 8% [F9,F20].', 'The lowest banding is in image 4, with 9.1% of the heart muscle in a dark band [F20].'],
+    steps: [
+      { title: 'Re-shim on the heart', detail: 'Place the shim volume tightly over the heart, without lung, liver or chest wall where possible, and use a higher-order shim if the scanner offers one.', sources: [{ label: 'Rajiah et al., RadioGraphics 2025', url: 'https://doi.org/10.1148/rg.230200' }] },
+      { title: 'Adjust the frequency again and repeat the scout', detail: 'Use the same breath-hold position as for the shim, then analyse the new scout here.', sources: [] },
+      { title: 'If bands remain, shorten the TR', detail: 'A slightly lower resolution or a higher bandwidth shortens the TR and moves the dark bands further apart.', sources: [] },
+    ],
+    checks: ['Is the shim volume on the heart?', 'Is there an implant, a valve or metal near the heart?'],
+  } } } }))
+  await signedIn(page)
+  await addFiles(page)
+  await page.getByRole('button', { name: 'Analyse' }).click()
+  const card = page.getByRole('region', { name: 'Scanner advice' })
+  await expect(card.getByText('above the banding limit of 8%')).toBeVisible({ timeout: 10_000 })
+  await expect(card.getByText('Beta · not clinically confirmed')).toBeVisible()
+  await expect(card.getByRole('listitem').first()).toContainText('Re-shim on the heart')
+  if (shots) await card.screenshot({ path: `${shots}/4-advice.png` })
+})

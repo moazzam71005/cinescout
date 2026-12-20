@@ -454,3 +454,11 @@ tr.hl td { background: rgba(192, 132, 252, .12); }
 .sw-lv { background: rgb(255, 200, 0); } .sw-myo { background: rgb(50, 220, 50); } .sw-rv { background: rgb(50, 100, 255); }
 .walk .sw-agree { background: linear-gradient(90deg, rgba(100, 210, 255, .2), rgb(100, 210, 255)); width: 28px; }
 .sw-contour { background: var(--contour); } .walk .sw-band { background: var(--band); margin-left: .6rem; }
+
+/* Scanner advice (beta) */
+.advice h2 { display: inline-flex; align-items: center; gap: .5rem; }
+.advice-head { font-weight: 600; margin-top: .75rem; }
+.advice-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 2.5rem; margin-top: 1rem; }
+.advice-cols ol, .advice-cols ul { padding-left: 1.2rem; margin: .5rem 0 0; }
+.advice-cols li { margin-bottom: .75rem; }
+.advice-cols li p { margin: .15rem 0 0; }

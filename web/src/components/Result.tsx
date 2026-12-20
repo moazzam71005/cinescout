@@ -8,6 +8,7 @@ import { Sheet } from './Sheet'
 import { PrintReport } from './PrintReport'
 import { Report } from './Report'
 import { Evidence } from './Evidence'
+import { ScannerAdvice } from './ScannerAdvice'
 import { Feedback } from './Feedback'
 import { Curve } from './Curve'
 import { Walkthrough } from './Walkthrough'
@@ -92,6 +93,8 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
         </div>
       </div>
 
+      {result.advice && result.advice.level !== 'none' && <ScannerAdvice advice={result.advice} />}
+
       <Walkthrough result={result} />
 
       <div className="card section-card">
@@ -103,6 +106,8 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
         <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>
         <div className="card section-card"><Evidence result={result} highlight={highlight} /></div>
       </div>
+
+      {result.advice?.level === 'none' && <ScannerAdvice advice={result.advice} />}
 
       <div className="row no-print" style={{ justifyContent: 'flex-end', marginTop: '1.5rem' }}>
         <button className="btn btn-plain" onClick={() => window.print()}>

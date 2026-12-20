@@ -121,6 +121,15 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
         </p>
       </section>
 
+      {result.advice && result.advice.level !== 'none' && (
+        <section className="pr-keep"><h2>Scanner advice (beta, not clinically confirmed)</h2>
+          <p>{result.advice.headline}. {result.advice.findings.map(stripCitations).join(' ')}</p>
+          <ol>{result.advice.steps.map((s) => <li key={s.title}><b>{s.title}.</b> {s.detail}</li>)}</ol>
+          {result.advice.checks.length > 0 && <p>Please check: {result.advice.checks.join(' ')}</p>}
+          <p className="pr-note">The steps are general 3T practice, not measurements from this series.</p>
+        </section>
+      )}
+
       {of('limits') && (
         <section className="pr-keep"><h2>Limits of this result</h2>
           <ul>{of('limits')!.sentences.map((s) => <li key={s}>{stripCitations(s)}</li>)}</ul></section>
