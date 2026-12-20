@@ -3,7 +3,8 @@
     python evals/system_test.py --data <1st_cohort_SAX dir>
 
 Reads the LLM key from the git-ignored .env, as scripts/run-local.ps1 does; without one, ST-10 is expected to differ.
-Writes evals/results/verification_system.json with pseudonymous case codes only.
+With --record it writes evals/results/verification_system.json, with pseudonymous case codes only. Without it the
+recorded result, which the test report cites, stays as it is. The exit code is 1 when a check fails.
 """
 import argparse
 import json
@@ -22,7 +23,9 @@ from run_eval import EXCLUDE
 ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument("--data", required=True, type=Path)
-DATA = ap.parse_args().data
+ap.add_argument("--record", action="store_true", help="replace the recorded result")
+args = ap.parse_args()
+DATA = args.data
 WORK = Path(tempfile.mkdtemp(prefix="systemtest-"))  # server log and feedback file
 env_file = ROOT / ".env"
 for line in env_file.read_text(encoding="utf-8").splitlines() if env_file.exists() else []:
@@ -112,5 +115,7 @@ try:
 finally:
     srv.terminate(); srv.wait()
 out["checks"] = checks
-Path(__file__).with_name("results").joinpath("verification_system.json").write_text(json.dumps(out, indent=1) + "\n", newline="\n")
+if args.record:
+    Path(__file__).with_name("results").joinpath("verification_system.json").write_text(json.dumps(out, indent=1) + "\n", newline="\n")
 print("passed", sum(x["ok"] for x in checks), "of", len(checks))
+sys.exit(0 if all(x["ok"] for x in checks) else 1)
