@@ -6,7 +6,7 @@ import zipfile
 import pytest
 
 from cinescout_core.ingest import read_series, IngestError, PHI_KEYWORDS
-from cinescout_core.measure import measure, offsets_for
+from cinescout_core.measure import ImageMetrics, measure, offsets_for
 from cinescout_core.select import select, load_config, fingerprint_mismatches
 from cinescout_core.explain import build_facts, template_report, Fact
 from cinescout_core.verify import verify_report, check_sentence
@@ -337,6 +337,34 @@ def test_reasoning_must_agree_with_the_measurements(sentence, problem):
           f"Image 8 has homogeneity {h8} [F1].", "Image 7 has less even signal than image 8 [F1].",
           "The homogeneity measure favours image 8, while the banding detector favours image 7 [F1]."]
     assert [check_reasoning(x, {"F1": fact}, rows, votes, 8, 0.08, True) for x in ok] == [None] * 5
+
+
+@pytest.mark.parametrize("sentence, true", [   # image 6: 0.52 even, 6.6% banded, depth 0.44; image 9: 0.67, 6.9%, 0.45
+    ("Image 9 has more even signal and less banding than image 6.", False),
+    ("Image 9 has a shallower dark band than image 6.", False),
+    ("Image 9 shows weaker banding than image 6.", False),
+    ("Compared with image 6, image 9 has less banding.", False),
+    ("Image 9 has more even signal than image 6, but a lower band depth.", False),
+    ("Image 9 has more even signal than image 6.", True),
+    ("Image 6 has less even signal but less banding than image 9.", True),
+    ("Image 9 has more even signal but slightly more banding than image 6.", True),
+    ("Compared with image 6, image 9 has more even signal and a deeper dark band.", True),
+    ("Image 9 does not have less banding than image 6.", True),
+    ("Image 9 has more even signal than image 6, so it is recommended.", True),
+])
+def test_every_comparison_in_a_sentence_is_checked(sentence, true):
+    from cinescout_core.reason import wrong_comparison
+    why = wrong_comparison(sentence, {6: .519, 9: .668}, {6: .066, 9: .069}, {6: .441, 9: .454})
+    assert (why is None) is true
+
+
+def test_a_false_second_comparison_is_refused_by_the_full_check():
+    from cinescout_core.reason import check_reasoning
+    rows = [ImageMetrics(6, -25, .519, .066, .441, 100, 25), ImageMetrics(9, 50, .668, .069, .454, 100, 25)]
+    fact = Fact("F1", "rank_banding", "everything", [.519, .066, .668, .069], "", [6, 9])
+    check = lambda s: check_reasoning(s, {"F1": fact}, rows, {}, 9, 0.08, True)  # noqa: E731
+    assert "wrong way round" in check("Image 9 has more even signal and less banding than image 6 [F1].")
+    assert check("Image 9 has more even signal but more banding than image 6 [F1].") is None
 
 
 def test_missing_image_caveat_passes_verifier():  # Patient-BVE type: instance 1 absent

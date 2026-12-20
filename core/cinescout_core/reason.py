@@ -75,6 +75,11 @@ _RECOMMEND = re.compile(r"\b(?:recommend\w*|use|final choice|selected image|chos
 _HZ = re.compile(r"\bhz\b|\bhertz\b", re.I)
 _DECIMAL = re.compile(r"\d+\.\d+|\d+(?:\.\d+)?\s*%")
 
+_SUBJECT_THAN = re.compile(r"\bimage (\d+)\b[^.;]*?\bthan\b[^.;]*?\bimage (\d+)", re.I)
+_AGAINST = re.compile(r"\bcompared (?:with|to) image (\d+)\b[^.;]*?\bimage (\d+)", re.I)
+_PART = re.compile(r"\b(higher|lower|more|less|fewer|smaller|larger|weaker|stronger|shallower|deeper)\b[^.;,]{0,40}?"
+                   r"\b(homogene\w*|even|band\w*|depth)\b", re.I)
+
 
 @dataclass
 class Reasoning:
@@ -86,6 +91,34 @@ class Reasoning:
 
 def _named(body: str) -> list[int]:
     return [int(g) for m in IMAGE_REF.finditer(body) for g in re.findall(r"\d+", m.group(0))]
+
+
+def wrong_comparison(body: str, hom: dict[int, float], band: dict[int, float], depth: dict[int, float]) -> str | None:
+    """Every comparison in a sentence about exactly two images, also the second one after "and" or "but"."""
+    if len(_named(body)) != 2 or _NOT.search(body):
+        return None
+    m = _SUBJECT_THAN.search(body)
+    a, b = map(int, m.groups()) if m else (None, None)
+    if m is None and (m := _AGAINST.search(body)):
+        b, a = map(int, m.groups())
+    if m is None or a == b:
+        return None
+    for part in re.split(r",|\b(?:and|but|while|although|though|with|despite)\b", body):
+        p = _PART.search(part)
+        if p is None or re.search(r"\buneven", part, re.I):
+            continue
+        word, what = p.group(1).lower(), p.group(2).lower()
+        if word in ("shallower", "deeper") or re.search(r"\bdepth\b", part, re.I):
+            vals = [depth]
+        elif what.startswith("band"):
+            vals = [band, depth] if word in ("weaker", "stronger") else [band]   # strength may mean extent or depth
+        else:
+            vals = [hom]
+        up = word in ("higher", "more", "larger", "stronger", "deeper")
+        known = [v for v in vals if a in v and b in v]
+        if known and not any(v[a] > v[b] if up else v[a] < v[b] for v in known):
+            return f"the comparison of images {a} and {b} is the wrong way round"
+    return None
 
 
 def check_reasoning(s: str, facts: dict[str, Fact], rows: list[ImageMetrics], votes: dict[str, int], pick: int,
@@ -137,6 +170,10 @@ def check_reasoning(s: str, facts: dict[str, Fact], rows: list[ImageMetrics], vo
     for a, before, word, after, b in _THAN.findall(body):
         if wrong_way(int(a), word, before, after, int(b)):
             return f"the comparison of images {a} and {b} is the wrong way round"
+    depth = {n: round(r.trough_depth, 3) for n, r in by.items() if r.trough_depth is not None}
+    why = wrong_comparison(body, hom, band, depth)
+    if why:
+        return why
     m = _ALONE.search(body)
     if m and not re.search(r"\bthan\b", body) and len(set(named)) == 1 and named[0] != pick:
         if wrong_way(named[0], m.group(1), body[:m.start()], m.group(2), pick):   # compared with the chosen image
