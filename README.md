@@ -83,6 +83,12 @@ Other local measurements (12-thread laptop CPU): median analysis 7–11 s end to
 *slower* than per-image (12.5 s vs 10.6 s), so per-image inference is kept (D18); consensus masks match the
 research implementation exactly (myocardium Dice 1.0 on all 25).
 
+### Scanner advice (beta)
+
+When no offset is good enough, the result also says what to try on the scanner, in order, with the source of each step.
+It uses fixed rules on the measurements, runs after the image is chosen and never changes it. The limits and the order
+are not clinically confirmed yet. Details: [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), section 9.
+
 ### Safety properties
 - A scout can have any number of offsets (5 images or more). The DICOM files do not record the offsets, so if the count
   differs from the configured sweep (`protocol` and `fingerprint.n_images` in the selector config, 13 images by

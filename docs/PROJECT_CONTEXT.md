@@ -251,8 +251,17 @@ Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledge
 - **Ranking over six measurements** (same experiment, version 2): no LLM, adds a fitted band frequency, the largest dark
   region and neighbour stability. It reached 23/25, but 21/25 when the measurements are chosen on the other patients, and
   it was designed after these patients were known. It stays frozen until it is tested on new patients.
-- **"Suggest other scanner adjustments"** (doctor's request): when every offset is poor, suggest re-shimming or a
-  different sweep range. Blocked on the doctor's labels.
+- **Scanner advice, beta** (doctor's request, `core/cinescout_core/advice.py`): when no offset is good enough, the result
+  suggests what to try on the scanner: re-shim on the heart, repeat the scout, then a shorter TR, then a spoiled
+  gradient-echo cine. Rules only, no LLM, and it runs after the pick so it cannot change it.
+  - It speaks when every image is above the 8 % banding limit or the best homogeneity is below 0.50 (the selector's own
+    limits). Between 6 % and 8 % it only says "consider a new shim". It also covers a best image at the end of the scout
+    and a series without heart muscle.
+  - On the 25 development cases it stays silent on 23 and says "consider" on 2 (P07, P18). None of these scouts is bad
+    enough for the full advice, so it is **not shown yet that it recognises a truly bad scout**.
+  - Open: the doctor has to confirm the limits and the order of the steps (sheet 5 of the ground-truth template). The shim
+    position, the breath-hold, implants and gas cannot be seen in the images, so they are shown as questions.
+  - Sources and wording: `config/scanner_advice_v0_1.yaml`. Set `enabled: false` there to switch it off.
 - **Deployment:** see HANDOFF.md (hosting choices, secrets, ethics sign-off).
 
 ## 10. Related work to cite
