@@ -99,6 +99,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AdviceOut
+         * @description Beta: what to try on the scanner when no offset is good enough. It never changes the recommended image.
+         */
+        AdviceOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "none" | "consider" | "reshim" | "recentre" | "position";
+            /** Headline */
+            headline: string;
+            /** Findings */
+            findings: string[];
+            /** Steps */
+            steps: components["schemas"]["AdviceStep"][];
+            /** Checks */
+            checks: string[];
+            /** Version */
+            version: string;
+        };
+        /** AdviceStep */
+        AdviceStep: {
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
         /** AnalysisResult */
         AnalysisResult: {
             /** Series Label */
@@ -123,6 +153,7 @@ export interface components {
             };
             decision?: components["schemas"]["DecisionOut"] | null;
             segmentation?: components["schemas"]["SegmentationOut"] | null;
+            advice?: components["schemas"]["AdviceOut"] | null;
         };
         /** Body_create_api_analyses_post */
         Body_create_api_analyses_post: {
@@ -389,6 +420,13 @@ export interface components {
             abstain_reason: string | null;
             /** Margin To Next */
             margin_to_next: number | null;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
         };
         /** StageInfo */
         StageInfo: {

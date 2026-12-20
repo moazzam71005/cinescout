@@ -9,6 +9,7 @@ export type ImageRow = Schemas['ImageRow']
 export type Fact = Schemas['FactOut']
 export type Health = Schemas['Health']
 export type Decision = Schemas['DecisionOut']
+export type Advice = Schemas['AdviceOut']
 export type Segmentation = Schemas['SegmentationOut']
 
 const CODE_KEY = 'cinescout.accessCode'

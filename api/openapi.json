@@ -208,6 +208,87 @@
  },
  "components": {
   "schemas": {
+   "AdviceOut": {
+    "properties": {
+     "level": {
+      "type": "string",
+      "enum": [
+       "none",
+       "consider",
+       "reshim",
+       "recentre",
+       "position"
+      ],
+      "title": "Level"
+     },
+     "headline": {
+      "type": "string",
+      "title": "Headline"
+     },
+     "findings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Findings"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/AdviceStep"
+      },
+      "type": "array",
+      "title": "Steps"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Checks"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "level",
+     "headline",
+     "findings",
+     "steps",
+     "checks",
+     "version"
+    ],
+    "title": "AdviceOut",
+    "description": "Beta: what to try on the scanner when no offset is good enough. It never changes the recommended image."
+   },
+   "AdviceStep": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceOut"
+      },
+      "type": "array",
+      "title": "Sources"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "detail",
+     "sources"
+    ],
+    "title": "AdviceStep"
+   },
    "AnalysisResult": {
     "properties": {
      "series_label": {
@@ -283,6 +364,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/SegmentationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "advice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdviceOut"
        },
        {
         "type": "null"
@@ -1103,6 +1194,24 @@
      "margin_to_next"
     ],
     "title": "SelectionOut"
+   },
+   "SourceOut": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "url"
+    ],
+    "title": "SourceOut"
    },
    "StageInfo": {
     "properties": {
