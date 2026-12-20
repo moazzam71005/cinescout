@@ -246,6 +246,11 @@ Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledge
 - **Better selector** (research): fuse the null map, homogeneity and banded fraction, with all tuning inside nested
   LOOCV, plus conformal windows. Ship it only if it beats v0.1 out-of-sample. The audit showed the methods are
   complementary (an oracle over them gets 22/25).
+- **Multi-agent selection** (research repo, Exp 19, `metrics_lab6/multiagent_board/`): a board of LLM agents with a critic
+  and a moderator reached 20/25 within one image, below this product (21/25), so it was not adopted.
+- **Ranking over six measurements** (same experiment, version 2): no LLM, adds a fitted band frequency, the largest dark
+  region and neighbour stability. It reached 23/25, but 21/25 when the measurements are chosen on the other patients, and
+  it was designed after these patients were known. It stays frozen until it is tested on new patients.
 - **"Suggest other scanner adjustments"** (doctor's request): when every offset is poor, suggest re-shimming or a
   different sweep range. Blocked on the doctor's labels.
 - **Deployment:** see HANDOFF.md (hosting choices, secrets, ethics sign-off).
