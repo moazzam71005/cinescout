@@ -25,8 +25,9 @@ import httpx
 
 from .explain import Fact
 from .measure import ImageMetrics
+from .reason import wrong_comparison
 from .select import Selection, window_around
-from .verify import check_sentence
+from .verify import CITE, check_sentence
 
 log = logging.getLogger(__name__)
 
@@ -326,12 +327,15 @@ def audit(raw: str, candidates: list[int], rows: list[ImageMetrics], facts: list
         notes.append(f"confidence '{conf}' normalised to medium")
         conf = "medium"
     by_id = {f.id: f for f in facts}
+    measured = [{r.image_no: round(v, 3) for r in rows if (v := getattr(r, key)) is not None}
+                for key in ("homogeneity", "banded_fraction", "trough_depth")]
     kept = []
     raw_sents = d.get("rationale") or []
     if isinstance(raw_sents, str):
         raw_sents = [raw_sents]
     for s in raw_sents[:3]:
-        why = check_sentence(str(s), by_id, set(image_numbers), sign_confirmed)
+        why = (check_sentence(str(s), by_id, set(image_numbers), sign_confirmed)
+               or wrong_comparison(CITE.sub("", str(s)), *measured))
         if why:
             notes.append(f"rationale sentence removed: {why}")
         else:

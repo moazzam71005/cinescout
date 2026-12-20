@@ -80,6 +80,18 @@ def test_unverified_rationale_sentence_dropped_or_rejected():
     assert any("removed" in n for n in dec.audit_notes)
 
 
+def test_false_comparison_in_the_rationale_is_dropped():
+    def llm(system, user):
+        facts = {f["images"][0]: f["id"] for f in json.loads(user)["facts"] if f["kind"] == "candidate"}
+        d = json.loads(picker(5)(system, user))
+        d["rationale"] += [f"Image 5 has more even signal than image 8 [{facts[5]},{facts[8]}].",
+                           f"Image 5 has less even signal than image 8 [{facts[5]},{facts[8]}]."]
+        return json.dumps(d)
+    _, _, dec = run(DIVERGENT, llm)
+    assert dec.route == "llm" and len(dec.rationale) == 2 and "less even" in dec.rationale[1]
+    assert any("wrong way round" in n for n in dec.audit_notes)
+
+
 def test_no_key_keeps_stage_a_with_verified_caveat():
     _, sel, dec = run(DIVERGENT, use_llm=False)
     assert dec.route == "llm_unavailable" and sel.image_no == 8
