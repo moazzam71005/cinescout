@@ -1,0 +1,47 @@
+# Scanner advice v0.1 (beta): what to try on the scanner when no offset in the scout is good enough.
+# It never changes which image is recommended. The limits are the selector's own (reject_bfm, borderline_bfm,
+# min_best_homogeneity); none was fitted for this feature, and a clinician has not confirmed them yet.
+# The steps are general 3T practice from the sources named below, not something measured in the series.
+version: "0.1.0-beta"
+enabled: true
+steps:
+  shim:
+    title: Re-shim on the heart
+    detail: Place the shim volume tightly over the heart, without lung, liver or chest wall where possible, and use a higher-order shim if the scanner offers one.
+    sources: [radiographics2025, scmr2020, huang2025]
+  scout:
+    title: Adjust the frequency again and repeat the scout
+    detail: Use the same breath-hold position as for the shim, then analyse the new scout here.
+    sources: [scmr2020, huang2025]
+  tr:
+    title: If bands remain, shorten the TR
+    detail: A slightly lower resolution or a higher bandwidth shortens the TR and moves the dark bands further apart.
+    sources: [radiographics2025, scmr2020, wu2013]
+  gre:
+    title: If bands still remain, consider a spoiled gradient-echo cine
+    detail: It has no bSSFP dark bands, but less contrast between blood and muscle.
+    sources: [scmr2020]
+  recentre:
+    title: Re-centre the scout and repeat it
+    detail: Centre the next scout on the offset of the recommended image, so that offsets on both sides of it are tested.
+    sources: [ferreira2013]
+  position:
+    title: Check the slice position and repeat the scout
+    detail: The slice should be a short-axis view through the ventricles.
+    sources: []
+plans:
+  reshim: [shim, scout, tr, gre]
+  consider: [shim, scout]
+  recentre: [recentre]
+  position: [position]
+checks:                       # things the images cannot show CineScout
+  - Is the shim volume on the heart?
+  - Was the breath-hold the same for the shim and the scout?
+  - Is there an implant, a valve or metal near the heart?
+  - Is there much gas in the stomach or bowel next to the heart?
+sources:
+  radiographics2025: {label: "Rajiah et al., RadioGraphics 2025", url: "https://doi.org/10.1148/rg.230200"}
+  scmr2020: {label: "Kramer et al., SCMR protocols 2020", url: "https://doi.org/10.1186/s12968-020-00607-1"}
+  huang2025: {label: "Huang et al., Magn Reson Med 2025", url: "https://doi.org/10.1002/mrm.70026"}
+  wu2013: {label: "Wu et al., JCMR 2013 (abstract)", url: "https://doi.org/10.1186/1532-429X-15-S1-O52"}
+  ferreira2013: {label: "Ferreira et al., JCMR 2013", url: "https://doi.org/10.1186/1532-429X-15-41"}

@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from . import __version__
 from .explain import build_evidence, build_facts, template_report, llm_enabled, Fact, SECTIONS
+from .advice import scanner_advice
 from .arbitrate import Decision, LLMFn, decide, groq_call, llm_model, quota_is_low
 from .ingest import Issue as _Issue, IngestError, read_series
 from .measure import measure, offsets_for, myo_found, myo_mask
@@ -144,6 +145,27 @@ class SegmentationOut(BaseModel):
     rv_pixels: int = 0
 
 
+class SourceOut(BaseModel):
+    label: str
+    url: str
+
+
+class AdviceStep(BaseModel):
+    title: str
+    detail: str
+    sources: list[SourceOut]
+
+
+class AdviceOut(BaseModel):
+    """Beta: what to try on the scanner when no offset is good enough. It never changes the recommended image."""
+    level: Literal["none", "consider", "reshim", "recentre", "position"]
+    headline: str
+    findings: list[str]      # measured; every sentence cites facts and passed the checker
+    steps: list[AdviceStep]  # general 3T practice, not measured in this series
+    checks: list[str]        # what the images cannot show
+    version: str
+
+
 class AnalysisResult(BaseModel):
     series_label: str
     n_images: int
@@ -158,6 +180,7 @@ class AnalysisResult(BaseModel):
     timings_s: dict[str, float]
     decision: Optional[DecisionOut] = None
     segmentation: Optional[SegmentationOut] = None
+    advice: Optional[AdviceOut] = None
 
 
 class AnalysisFailed(Exception):
@@ -259,6 +282,12 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
                         dec.votes if dec else None, dec.candidates if dec else None, dec, limit)
     report = _report(facts, rows, sel, series.instance_numbers, sign_confirmed, dec, limit,
                      llm_enabled() if use_llm is None else use_llm, writer)
+    advice = None
+    try:  # beta: after the report, so it cannot affect the pick or the LLM, and a fault must not cost the result
+        advice, extra = scanner_advice(rows, sel, cfg, facts, missing, sign_confirmed)
+        facts += extra
+    except Exception as e:
+        log.error("Scanner advice failed: %r", e)
     win = series_window(series.images)
     images = []
     for img, r in zip(series.images, rows):
@@ -289,6 +318,7 @@ def analyse(files: list[tuple[str, bytes]], progress: Callable[[str], None] = la
         timings_s=T,
         decision=DecisionOut(**dec.as_dict()) if dec else None,
         segmentation=segmentation,
+        advice=AdviceOut(**advice.as_dict()) if advice else None,
     )
 
 
