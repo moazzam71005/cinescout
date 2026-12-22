@@ -104,7 +104,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
       <Compare result={result} onOpen={setOpen} />
 
       <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>
-      <div className="card section-card"><Evidence result={result} highlight={highlight} /></div>
+      <div className="card section-card"><Evidence result={result} highlight={highlight} onOpen={setOpen} /></div>
 
       <Walkthrough result={result} />
 

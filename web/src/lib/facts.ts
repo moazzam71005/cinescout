@@ -33,7 +33,7 @@ export function plainFact(f: Fact): string {
     case 'banded_fraction': return `Image ${img}: ${pct(n)} of the heart muscle in a dark band.`
     case 'lowest_banding': return `Least banding in the series: image ${img}, ${pct(n)}.`
     case 'band_depth': return `Image ${img}: band depth ${pct(n)}.`
-    case 'null_distance': return `Image ${img}: ${n == null ? '—' : Math.round(n)} Hz from the nearest dark band.`
+    case 'null_distance': return `Image ${img}: about 95% of the heart muscle is at least ${n == null ? '—' : Math.round(n)} Hz from its dark band.`
     case 'pick': return `Recommended: image ${v}.`
     case 'offset': return `Offset of image ${img}: ${fmtHz(n)}.`
     case 'window': return `Acceptable: ${listImages(list)}.`
