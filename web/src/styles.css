@@ -132,7 +132,6 @@ footer { padding: 1rem 1.5rem 1.5rem; text-align: center; }
 .card { background: linear-gradient(180deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 70%, var(--bg)));
   border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 1.5rem; }
 .section-card { margin-top: 1.5rem; }
-.grid-2 { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
 
 /* ---------------------------------------------------------------- upload */
 .workspace { display: grid; gap: 2rem; }
@@ -334,11 +333,21 @@ footer { padding: 1rem 1.5rem 1.5rem; text-align: center; }
 .reasoning ol > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   background: rgba(59, 155, 255, .16); color: var(--accent); font: 650 .78rem var(--mono); }
 .reasoning ol > li:not(:last-child)::after { content: ''; position: absolute; left: 11.5px; top: 30px; bottom: -.85rem; width: 1px; background: var(--line-strong); }
+@media (min-width: 1000px) { /* three steps read left to right */
+  .reasoning ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  .reasoning ol > li { padding: 2.1rem 0 0; }
+  .reasoning ol > li:not(:last-child)::after { left: 34px; right: -1.6rem; top: 11.5px; bottom: auto; width: auto; height: 1px; }
+}
+.report .report-lead p { margin-top: .9rem; font-size: 1.08rem; color: var(--label-1); }
+.report-rest { display: grid; gap: 0 2rem; }
+@media (min-width: 1000px) { .report-rest { grid-template-columns: 2fr 1fr; } }
+.report-tools { gap: .6rem; }
 .reasoning h4 { margin: 0 0 .2rem; font-size: .92rem; font-weight: 600; line-height: 24px; }
 .src { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: .15rem; border-radius: 50%; color: var(--ok); opacity: .7;
   vertical-align: -.28em; transition: opacity .15s, background-color .15s; }
 .src::after { content: ''; position: absolute; inset: -6px -4px; } /* larger touch area */
 .src:hover, .src:focus-visible, .src[aria-expanded="true"] { opacity: 1; background: rgba(52, 211, 153, .16); }
+.keep { white-space: nowrap; }
 .said.on { color: var(--label-1); }
 .src-list { margin: .5rem 0 .75rem; padding: .7rem .9rem; border-radius: 10px; background: var(--surface-3); font-size: .82rem; max-width: 50rem; }
 .src-list b { font-weight: 600; }

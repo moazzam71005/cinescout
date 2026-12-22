@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brain, CheckCircle, FileText, Info } from '@phosphor-icons/react'
+import { Brain, CheckCircle, FileText, Info, Printer } from '@phosphor-icons/react'
 import type { AnalysisResult, Fact } from '../api/client'
 import { plainFact } from '../lib/facts'
 import { splitCitations } from '../lib/format'
@@ -30,15 +30,20 @@ export function Report({ report, facts, onHighlight }: Props) {
         <p>
           {rows.map((r) => (
             <span key={r.key} className={r.key === open ? 'said on' : 'said'}>
-              {r.text}
-              {r.facts.length > 0 && (
-                <button className="src" aria-expanded={r.key === open} aria-controls={`src-${sec.key}`}
-                        aria-label={`Source facts: ${r.facts.map(plainFact).join(' ')}`} title="Show the measured facts behind this sentence"
-                        onMouseEnter={() => highlight(r.facts)} onMouseLeave={() => onHighlight([])}
-                        onFocus={() => highlight(r.facts)} onBlur={() => onHighlight([])}
-                        onClick={() => setOpen(r.key === open ? null : r.key)}>
-                  {checked ? <CheckCircle size={15} weight="fill" aria-hidden="true" /> : <Info size={15} aria-hidden="true" />}
-                </button>
+              {r.facts.length === 0 ? r.text : (
+                <>
+                  {r.text.slice(0, r.text.lastIndexOf(' ') + 1)}
+                  <span className="keep">
+                    {r.text.slice(r.text.lastIndexOf(' ') + 1)}
+                    <button className="src" aria-expanded={r.key === open} aria-controls={`src-${sec.key}`}
+                            aria-label={`Source facts: ${r.facts.map(plainFact).join(' ')}`} title="Show the measured facts behind this sentence"
+                            onMouseEnter={() => highlight(r.facts)} onMouseLeave={() => onHighlight([])}
+                            onFocus={() => highlight(r.facts)} onBlur={() => onHighlight([])}
+                            onClick={() => setOpen(r.key === open ? null : r.key)}>
+                      {checked ? <CheckCircle size={15} weight="fill" aria-hidden="true" /> : <Info size={15} aria-hidden="true" />}
+                    </button>
+                  </span>
+                </>
               )}{' '}
             </span>
           ))}
@@ -66,11 +71,16 @@ export function Report({ report, facts, onHighlight }: Props) {
     <section className="report" aria-labelledby="h-report">
       <div className="row spread">
         <h2 className="title" id="h-report">Why this image</h2>
-        {ai
-          ? <span className="pill ok"><Brain size={13} aria-hidden="true" /> AI reasoning{checked && ' · every sentence checked'}</span>
-          : <span className="pill neutral"><FileText size={13} aria-hidden="true" /> Standard report</span>}
+        <div className="row report-tools">
+          {ai
+            ? <span className="pill ok"><Brain size={13} aria-hidden="true" /> AI reasoning{checked && ' · every sentence checked'}</span>
+            : <span className="pill neutral"><FileText size={13} aria-hidden="true" /> Standard report</span>}
+          <button className="btn btn-plain btn-sm no-print" onClick={() => window.print()}>
+            <Printer size={16} aria-hidden="true" /> Print report
+          </button>
+        </div>
       </div>
-      {first.map(plain)}
+      {first.map((sec) => <div key={sec.key} className="report-lead"><h3 className="sr-only">{sec.title}</h3>{text(sec)}</div>)}
       {steps.length > 0 && (
         <div className="reasoning">
           <h3>Reasoning</h3>
@@ -79,7 +89,7 @@ export function Report({ report, facts, onHighlight }: Props) {
           </ol>
         </div>
       )}
-      {rest.map(plain)}
+      {rest.length > 0 && <div className="report-rest">{rest.map(plain)}</div>}
       <p className="caption" style={{ marginTop: '1rem' }}>
         {ai && <>The image was chosen first; the AI then explained the choice from the measurements.{' '}
           {refused > 0 && `The checker refused ${refused} draft ${refused === 1 ? 'sentence' : 'sentences'}, which ${refused === 1 ? 'is' : 'are'} not shown. `}</>}

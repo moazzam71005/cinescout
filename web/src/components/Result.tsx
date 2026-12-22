@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CircleHalf, Printer, Question, WarningCircle } from '@phosphor-icons/react'
+import { CircleHalf, Question, WarningCircle } from '@phosphor-icons/react'
 import type { AnalysisResult } from '../api/client'
 import { altFor, fmtHz, num3, pct } from '../lib/format'
 import { Filmstrip } from './Filmstrip'
@@ -83,7 +83,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
                 <dt>Homogeneity over heart</dt><dd>{num3(pick?.homogeneity)}</dd>
                 <dt>Heart muscle in a dark band</dt><dd>{pct(pick?.banded_fraction)}</dd>
                 {neighbours[0] && (<><dt>Best neighbour (image {neighbours[0].image_no})</dt><dd>{num3(neighbours[0].homogeneity)}</dd></>)}
-                <dt>Margin to next best</dt><dd>{sel.margin_to_next == null ? '—' : sel.margin_to_next.toFixed(3)}</dd>
+                {sel.margin_to_next != null && (<><dt>Margin to next best</dt><dd>{sel.margin_to_next.toFixed(3)}</dd></>)}
               </dl>
               <Curve result={result} highlight={highlight} />
             </>
@@ -96,8 +96,6 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
 
       {result.advice && result.advice.level !== 'none' && <ScannerAdvice advice={result.advice} />}
 
-      <Walkthrough result={result} />
-
       <div className="card section-card">
       <Filmstrip rows={rows} result={result} highlight={highlight} picking={picking} picked={picked}
                  onOpen={(n) => setOpen(n)} onPick={(n) => setPicked(n)} />
@@ -105,18 +103,12 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
 
       <Compare result={result} onOpen={setOpen} />
 
-      <div className="grid-2">
-        <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>
-        <div className="card section-card"><Evidence result={result} highlight={highlight} /></div>
-      </div>
+      <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>
+      <div className="card section-card"><Evidence result={result} highlight={highlight} /></div>
+
+      <Walkthrough result={result} />
 
       {result.advice?.level === 'none' && <ScannerAdvice advice={result.advice} />}
-
-      <div className="row no-print" style={{ justifyContent: 'flex-end', marginTop: '1.5rem' }}>
-        <button className="btn btn-plain" onClick={() => window.print()}>
-          <Printer size={18} aria-hidden="true" /> Print report
-        </button>
-      </div>
 
       <PrintReport result={result} />
       <Sheet rows={rows} index={open} recommended={recommended} onIndex={setOpen} />

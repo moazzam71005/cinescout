@@ -553,7 +553,7 @@ function ReportPanel({ result }: { result: AnalysisResult }) {
           ? `The LLM (${r.model}) wrote the reasoning${r.llm_rounds > 1 ? ' and repaired its first draft once' : ''}; the rest comes from a fixed template.`
           : 'Written by a fixed template.'}
         {r.failed_claims.length > 0 && ` The verifier refused ${r.failed_claims.length} draft sentence${r.failed_claims.length === 1 ? '' : 's'}.`}{' '}
-        The full report and its facts are below.
+        The full report is above.
       </p>
       <a className="btn btn-plain btn-sm" href="#h-report" onClick={(e) => {
         e.preventDefault(); document.getElementById('h-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
