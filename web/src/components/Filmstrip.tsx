@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import type { AnalysisResult, ImageRow } from '../api/client'
-import { altFor, fmtHz } from '../lib/format'
+import { altFor, fmtHz, pct } from '../lib/format'
+import { limitOf } from '../lib/report'
 
 type Props = {
   rows: ImageRow[]
@@ -17,7 +18,9 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
   const maxNo = Math.max(...rows.map((r) => r.image_no))
   const byNo = new Map(rows.map((r) => [r.image_no, r]))
   const slots = Array.from({ length: maxNo }, (_, i) => i + 1)
-  const maxBand = Math.max(0.01, ...rows.map((r) => r.banded_fraction ?? 0))
+  const limit = limitOf(result)
+  const maxBand = Math.max(0.01, limit ?? 0, ...rows.map((r) => r.banded_fraction ?? 0))
+  const BAR = 44
   const sign = result.protocol.sign_convention === 'inverted' ? -1 : 1
   const hzOf = (n: number) => sign * (result.protocol.min_hz + (n - 1) * result.protocol.step_hz)
 
@@ -36,13 +39,14 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
           {picking ? 'Pick the image you would choose' : 'Select an image to enlarge · ← → to move'}
         </span>
       </div>
+      <div className="strip-scroll">
       <div className={`strip${picking ? ' pick' : ''}`} role="group" aria-label="Frequency offsets" onKeyDown={onKey}>
         {slots.map((n) => {
           const r = byNo.get(n)
           if (!r) {
             return (
               <div key={n} className="thumb missing" aria-label={`Image ${n} missing`}>
-                <div className="frame" /><span className="lbl">{n}</span>
+                <div className="frame" /><span className="lbl">{n}</span><span className="hz-lbl">missing</span>
               </div>
             )
           }
@@ -55,24 +59,29 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
                     onClick={() => (picking ? onPick(n) : onOpen(n))}>
               <span className="frame" style={{ backgroundImage: `url(${r.image_png})` }} />
               <span className="lbl">{n}</span>
+              <span className="hz-lbl">{fmtHz(hzOf(n))}</span>
             </button>
           )
         })}
       </div>
       <div className="bars" aria-hidden="true">
+        {limit != null && <span className="bars-limit" style={{ bottom: `calc(1.25rem + ${(BAR * limit) / maxBand}px)` }} />}
         {slots.map((n) => {
           const b = byNo.get(n)?.banded_fraction
-          return <i key={n} style={{ height: b == null ? 0 : `${4 + 34 * (b / maxBand)}px` }} />
+          return (
+            <div key={n} className={b != null && limit != null && b > limit ? 'over' : ''}>
+              <i style={{ height: b == null ? 0 : `${Math.max(2, (BAR * b) / maxBand)}px` }} />
+              <span>{b == null ? '' : pct(b)}</span>
+            </div>
+          )
         })}
       </div>
-      <div className="axis caption num" aria-hidden="true">
-        <span>{fmtHz(hzOf(1))}</span><span>{fmtHz(hzOf(Math.ceil(maxNo / 2)))}</span><span>{fmtHz(hzOf(maxNo))}</span>
       </div>
       <div className="legend caption">
         <span><i className="sw" style={{ background: 'var(--accent)' }} /> Recommended</span>
         <span><i className="sw" style={{ background: 'var(--ok)' }} /> Acceptable</span>
-        <span><i className="sw" style={{ background: 'var(--band)' }} /> Heart muscle in a dark band (bar height)</span>
-        <span><i className="sw" style={{ background: 'var(--contour)' }} /> Heart outline</span>
+        <span><i className="sw" style={{ background: 'var(--band)' }} /> Heart muscle in a dark band{limit != null && `, solid when over the ${Math.round(limit * 100)}% limit`}</span>
+        {limit != null && <span><i className="sw-limit" /> Banding limit</span>}
       </div>
     </div>
   )
