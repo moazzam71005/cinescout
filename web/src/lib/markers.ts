@@ -2,9 +2,11 @@ import type { Decision } from '../api/client'
 
 export type Marker = { image_no: number; label: string; tone: 'accent' | 'ok' | 'band' | 'warn' }
 
-export const VOTER: Record<string, { mark: string; tone: Marker['tone'] }> = {
-  homogeneity: { mark: 'H', tone: 'accent' }, banding: { mark: 'B', tone: 'band' },
-  banddepth: { mark: 'T', tone: 'band' }, nullmap: { mark: 'D', tone: 'warn' }, neural: { mark: 'N', tone: 'ok' },
+export const VOTER: Record<string, { mark: string; name: string; tone: Marker['tone'] }> = {
+  homogeneity: { mark: 'H', name: 'Homogeneity', tone: 'accent' },
+  banding: { mark: 'B', name: 'Banding detector', tone: 'band' },
+  banddepth: { mark: 'T', name: 'Band depth', tone: 'band' }, nullmap: { mark: 'D', name: 'Band-null distance', tone: 'warn' },
+  neural: { mark: 'N', name: 'Neural ranker', tone: 'ok' },
 }
 
 /** What every tool found (older results carry only the votes). */

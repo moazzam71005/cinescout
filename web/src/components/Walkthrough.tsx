@@ -5,6 +5,7 @@ import {
 } from '@phosphor-icons/react'
 import type { AnalysisResult, ImageRow } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
+import { Viewer } from './Viewer'
 import { VOTER, toolsOf, voteMarkers, type Marker } from '../lib/markers'
 
 // "How CineScout got here": the finished analysis, replayed step by step. Nothing is recomputed;
@@ -170,20 +171,6 @@ const TIMING: Record<string, string> = {
 const fmtS = (s: number) => (s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(1)} s`)
 
 // ------------------------------------------------------------------ viewer + scrubber
-
-function Viewer({ row, box, layer, alt }: { row: ImageRow; box: number[] | null; layer: string | null; alt: string }) {
-  const style = box
-    ? { width: `${100 / (box[2] - box[0])}%`, transform: `translate(${-box[0] * 100}%, ${-box[1] * 100}%)` }
-    : undefined
-  return (
-    <div className={`viewer${box ? ' zoomed' : ''}`}>
-      <div className="layered" style={style}>
-        <img src={row.image_png} alt={alt} />
-        {layer && <img src={layer} alt="" aria-hidden="true" />}
-      </div>
-    </div>
-  )
-}
 
 function Scrubber({ rows, cur, recommended, playing, onChange, onPlay }: {
   rows: ImageRow[]; cur: number; recommended: number | null; playing: boolean

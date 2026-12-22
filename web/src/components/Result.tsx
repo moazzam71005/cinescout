@@ -10,6 +10,7 @@ import { Report } from './Report'
 import { Evidence } from './Evidence'
 import { ScannerAdvice } from './ScannerAdvice'
 import { Feedback } from './Feedback'
+import { Compare } from './Compare'
 import { Curve } from './Curve'
 import { Walkthrough } from './Walkthrough'
 
@@ -101,6 +102,8 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
       <Filmstrip rows={rows} result={result} highlight={highlight} picking={picking} picked={picked}
                  onOpen={(n) => setOpen(n)} onPick={(n) => setPicked(n)} />
       </div>
+
+      <Compare result={result} onOpen={setOpen} />
 
       <div className="grid-2">
         <div className="card section-card"><Report report={result.report} facts={result.facts} onHighlight={setHighlight} /></div>

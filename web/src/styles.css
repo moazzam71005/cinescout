@@ -306,6 +306,24 @@ footer { padding: 1rem 1.5rem 1.5rem; text-align: center; }
 .legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 
+/* side-by-side comparison */
+.cmp { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .cmp { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); max-width: calc(var(--n) * 290px); } }
+.cmp li { display: grid; }
+.cmp-card { display: flex; flex-direction: column; gap: .55rem; padding: .5rem .5rem .8rem; border-radius: 16px; text-align: left; background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line) inset; transition: background-color .15s, box-shadow .15s; }
+.cmp-card:hover { background: var(--surface-3); }
+.cmp-card.rec { box-shadow: 0 0 0 2px var(--accent) inset; }
+.cmp-card .viewer { border-radius: 11px; }
+.cmp-card > span { padding: 0 .35rem; }
+.cmp-head { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .6rem; }
+.cmp-head .mono { color: var(--label-2); font-size: .82rem; }
+@media (min-width: 900px) { .cmp-head .pill { margin-left: auto; } }
+.cmp-verdict { font-size: .88rem; line-height: 1.4; min-height: 2.8em; }
+.cmp-nums { display: grid; gap: .15rem; font-size: .8rem; color: var(--label-2); margin-top: auto; }
+.cmp-nums > span { display: flex; justify-content: space-between; gap: .5rem; }
+.cmp-nums b { font: 600 .82rem var(--mono); color: var(--label-1); }
+
 /* report */
 .report h3 { font-size: .95rem; margin: 1.25rem 0 .35rem; color: var(--label-1); }
 .report p { margin: 0 0 .35rem; max-width: 50rem; color: var(--label-2); line-height: 1.65; }
