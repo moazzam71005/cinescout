@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { CircleHalf } from '@phosphor-icons/react'
 import type { AnalysisResult } from '../api/client'
-import { comparison, favouredBy, verdict } from '../lib/compare'
+import { comparison, favourText, verdict } from '../lib/compare'
 import { fmtHz, num3, pct } from '../lib/format'
-import { toolsOf } from '../lib/markers'
 import { standing } from '../lib/report'
 import { Viewer } from './Viewer'
 
@@ -16,7 +15,6 @@ export function Compare({ result, onOpen }: { result: AnalysisResult; onOpen: (n
   if (rows.length < 2) return null
   const sel = result.selection
   const best = sel.abstain ? null : result.images.find((r) => r.image_no === sel.image_no) ?? null
-  const tools = result.decision ? toolsOf(result.decision).filter((t) => t.enabled).length : 0
   return (
     <section className="card section-card" aria-labelledby="h-compare">
       <div className="row spread">
@@ -28,7 +26,7 @@ export function Compare({ result, onOpen }: { result: AnalysisResult; onOpen: (n
       <ul className="cmp" style={{ '--n': rows.length } as React.CSSProperties}>
         {rows.map((r) => {
           const st = standing(r, result)
-          const by = favouredBy(result, r.image_no)
+          const by = favourText(result, r.image_no)
           return (
             <li key={r.image_no}>
               <button className={`cmp-card${st === 'Recommended' ? ' rec' : ''}`} onClick={() => onOpen(r.image_no)}
@@ -43,7 +41,7 @@ export function Compare({ result, onOpen }: { result: AnalysisResult; onOpen: (n
                   <span>Homogeneity<b>{num3(r.homogeneity)}</b></span>
                   <span>In a dark band<b>{pct(r.banded_fraction)}</b></span>
                 </span>
-                <span className="caption">{by.length > 1 && by.length === tools ? 'Favoured by every tool' : by.length ? `Favoured by: ${by.join(', ')}` : 'Neighbouring offset'}</span>
+                <span className="caption">{by ? `Favoured by ${by}` : 'Neighbouring offset'}</span>
               </button>
             </li>
           )

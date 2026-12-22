@@ -77,6 +77,18 @@ test('hero → sign in → upload → analysing → result → feedback', async 
   await expect(page.getByLabel('Image 1 missing')).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/3-result.png`, fullPage: true })
 
+  // Side by side, then the report's sources in plain words, then the table's verdicts.
+  const compare = page.getByRole('region', { name: 'The choice, side by side' })
+  await expect(compare.getByRole('button', { name: /^Compare image/ }).first()).toContainText('Recommended')
+  await compare.getByRole('button', { name: /^Compare image 9,/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('Image 9')
+  await page.keyboard.press('Escape')
+  const report = page.getByRole('region', { name: 'Why this image' })
+  await report.getByRole('button', { name: /^Source facts/ }).first().click()
+  await expect(report.getByText('Recommended: image 8.')).toBeVisible()
+  await expect(report).not.toContainText(/\bF\d/)
+  await expect(page.getByRole('row', { name: /Recommended/ })).toHaveCount(1)
+
   // Pipeline walkthrough: a replay of the finished result, one step at a time.
   const walk = page.locator('section.walk')
   await expect(page.getByRole('heading', { name: 'How CineScout got here' })).toBeVisible()
@@ -225,6 +237,7 @@ test('printing gives a clean report instead of the app', async ({ page }) => {
   await page.getByRole('button', { name: 'Analyse' }).click()
   await expect(page.getByRole('heading', { name: 'Image 8' })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole('heading', { name: 'Reasoning' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print report' })).toBeVisible()
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   const doc = page.locator('article.pr')

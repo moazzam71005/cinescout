@@ -5,9 +5,9 @@ import { plainFact } from '../lib/facts'
 import { splitCitations } from '../lib/format'
 import { REASONING, stripCitations, type Section } from '../lib/report'
 
-type Props = { report: AnalysisResult['report']; facts: Fact[]; onHighlight: (images: number[]) => void }
+type Props = { report: AnalysisResult['report']; facts: Fact[]; onHighlight: (images: number[]) => void; abstained?: boolean }
 
-export function Report({ report, facts, onHighlight }: Props) {
+export function Report({ report, facts, onHighlight, abstained = false }: Props) {
   const byId = new Map(facts.map((f) => [f.id, f]))
   const [open, setOpen] = useState<string | null>(null)
   const checked = report.verifier_passed
@@ -70,7 +70,7 @@ export function Report({ report, facts, onHighlight }: Props) {
   return (
     <section className="report" aria-labelledby="h-report">
       <div className="row spread">
-        <h2 className="title" id="h-report">Why this image</h2>
+        <h2 className="title" id="h-report">{abstained ? 'Why no image is recommended' : 'Why this image'}</h2>
         <div className="row report-tools">
           {ai
             ? <span className="pill ok"><Brain size={13} aria-hidden="true" /> AI reasoning{checked && ' · every sentence checked'}</span>

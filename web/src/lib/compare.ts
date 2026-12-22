@@ -8,6 +8,13 @@ export function favouredBy(r: AnalysisResult, imageNo: number): string[] {
   return toolsOf(r.decision).filter((t) => t.enabled && t.image_no === imageNo).map((t) => VOTER[t.key]?.name ?? t.label)
 }
 
+/** The same as one phrase; "every tool" when all of them agree. Empty when none favours the image. */
+export function favourText(r: AnalysisResult, imageNo: number): string {
+  const by = favouredBy(r, imageNo)
+  const on = r.decision ? toolsOf(r.decision).filter((t) => t.enabled).length : 0
+  return by.length > 1 && by.length === on ? 'every tool' : by.join(', ')
+}
+
 const round3 = (x: number) => Math.round(x * 1000) / 1000
 const CLOSE = { homogeneity: 0.02, banding: 0.01 } // wording only: below this a difference is called "slightly"
 

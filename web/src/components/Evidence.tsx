@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Warning, WarningOctagon } from '@phosphor-icons/react'
 import type { AnalysisResult } from '../api/client'
-import { favouredBy } from '../lib/compare'
+import { favourText } from '../lib/compare'
 import { fmtHz, num3, pct } from '../lib/format'
 import { limitOf, standing } from '../lib/report'
 
@@ -77,7 +77,7 @@ export function Evidence({ result, highlight, onOpen }: { result: AnalysisResult
                                  over={limit != null && r.banded_fraction != null && r.banded_fraction > limit} /></td>
                       <td>{pct(r.trough_depth)}</td>
                       <td>{r.null_distance_hz == null ? '—' : `${r.null_distance_hz.toFixed(0)} Hz`}</td>
-                      <td className="txt">{favouredBy(result, r.image_no).join(', ')}</td>
+                      <td className="txt">{favourText(result, r.image_no).replace('every', 'Every')}</td>
                       <td className="txt">{st && <span className={`pill ${TONE[st]}`}>{st}</span>}</td>
                     </tr>
                   )
