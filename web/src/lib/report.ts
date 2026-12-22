@@ -1,4 +1,5 @@
 import type { AnalysisResult, ImageRow } from '../api/client'
+import { tidyHz } from './format'
 
 export type Section = AnalysisResult['report']['sections'][number]
 export const REASONING: Section['key'][] = ['evidence', 'weighing', 'alternatives']
@@ -18,7 +19,8 @@ export function standing(row: ImageRow, r: AnalysisResult): Standing {
   return !sel.abstain && sel.window.includes(row.image_no) ? 'Acceptable' : ''
 }
 
-export const stripCitations = (s: string) => s.replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
+/** A report sentence as shown to the reader: no fact codes, and a real minus before Hz values. */
+export const stripCitations = (s: string) => tidyHz(s.replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, ''))
 
 const STATUS: Record<string, string> = {
   consensus: 'Clear choice', plateau: 'The leading images are neighbours', borderline: 'Borderline banding',

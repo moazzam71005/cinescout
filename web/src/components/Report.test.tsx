@@ -12,15 +12,21 @@ const report = {
 }
 
 describe('Report', () => {
-  it('labels the template source and renders fact chips', () => {
+  it('labels the template source and gives every sentence its sources', () => {
     render(<Report report={report} facts={facts} onHighlight={() => {}} />)
     expect(screen.getByText('Standard report')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /Source facts/ })).toHaveLength(2)
   })
-  it('highlights the images a chip cites', () => {
+  it('highlights the images a sentence cites', () => {
     const hl = vi.fn()
     render(<Report report={report} facts={facts} onHighlight={hl} />)
     fireEvent.focus(screen.getAllByRole('button', { name: /Source facts/ })[1])
     expect(hl).toHaveBeenLastCalledWith([7, 8, 9])
+  })
+  it('shows the facts in plain words, without codes', () => {
+    render(<Report report={report} facts={facts} onHighlight={() => {}} />)
+    expect(document.body.textContent).not.toMatch(/F\d/)
+    fireEvent.click(screen.getAllByRole('button', { name: /Source facts/ })[1])
+    expect(screen.getByText('Acceptable: images 7 to 9.')).toBeInTheDocument()
   })
 })

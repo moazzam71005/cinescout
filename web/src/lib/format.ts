@@ -3,6 +3,22 @@ import type { ImageRow } from '../api/client'
 export const fmtHz = (hz: number | null | undefined) =>
   hz == null ? '—' : `${hz > 0 ? '+' : hz < 0 ? '−' : ''}${Math.abs(hz)} Hz`
 
+/** Report sentences come with a plain hyphen: "-50 Hz" becomes "−50 Hz", "-0 Hz" becomes "0 Hz". */
+export const tidyHz = (s: string) => s.replace(/-(\d+(?:\.\d+)?)(?= Hz)/g, (_, n: string) => (Number(n) === 0 ? n : `−${n}`))
+
+/** "image 8", "images 7 and 8", "images 1, 2, 5 and 9 to 13" */
+export function listImages(ns: number[]): string {
+  const runs: number[][] = []
+  for (const n of [...ns].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1]
+    if (last && n === last[last.length - 1] + 1) last.push(n)
+    else runs.push([n])
+  }
+  const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r[r.length - 1]}`] : r.map(String)))
+  const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts.join('')
+  return `${ns.length === 1 ? 'image' : 'images'} ${text}`
+}
+
 export const pct = (x: number | null | undefined) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`)
 
 export const num3 = (x: number | null | undefined) => (x == null ? '—' : x.toFixed(3))

@@ -1,47 +1,59 @@
 import { useState } from 'react'
-import { Brain, FileText } from '@phosphor-icons/react'
+import { Brain, CheckCircle, FileText, Info } from '@phosphor-icons/react'
 import type { AnalysisResult, Fact } from '../api/client'
+import { plainFact } from '../lib/facts'
 import { splitCitations } from '../lib/format'
-import { REASONING, type Section } from '../lib/report'
+import { REASONING, stripCitations, type Section } from '../lib/report'
 
 type Props = { report: AnalysisResult['report']; facts: Fact[]; onHighlight: (images: number[]) => void }
 
-function factText(f: Fact) {
-  const v = Array.isArray(f.value) ? (f.value as unknown[]).join(', ') : String(f.value)
-  return `${f.id}: ${f.label} = ${v}${f.unit ? ' ' + f.unit : ''}`
-}
-
 export function Report({ report, facts, onHighlight }: Props) {
   const byId = new Map(facts.map((f) => [f.id, f]))
-  const [active, setActive] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const checked = report.verifier_passed
 
-  const show = (ids: string[], key: string | null) => {
-    setActive(key)
-    onHighlight(key ? ids.flatMap((id) => byId.get(id)?.images ?? []) : [])
+  const highlight = (fs: Fact[]) => onHighlight([...new Set(fs.flatMap((f) => f.images))])
+
+  const text = (sec: Section) => {
+    const rows = sec.sentences.map((s, i) => {
+      const parts = splitCitations(s)
+      const ids = [...new Set(parts.flatMap((p) => ('facts' in p ? p.facts : [])))]
+      return {
+        key: `${sec.key}-${i}`,
+        text: stripCitations(s),
+        facts: ids.map((id) => byId.get(id)).filter((f): f is Fact => f != null),
+      }
+    })
+    const shown = rows.find((r) => r.key === open)
+    return (
+      <>
+        <p>
+          {rows.map((r) => (
+            <span key={r.key} className={r.key === open ? 'said on' : 'said'}>
+              {r.text}
+              {r.facts.length > 0 && (
+                <button className="src" aria-expanded={r.key === open} aria-controls={`src-${sec.key}`}
+                        aria-label={`Source facts: ${r.facts.map(plainFact).join(' ')}`} title="Show the measured facts behind this sentence"
+                        onMouseEnter={() => highlight(r.facts)} onMouseLeave={() => onHighlight([])}
+                        onFocus={() => highlight(r.facts)} onBlur={() => onHighlight([])}
+                        onClick={() => setOpen(r.key === open ? null : r.key)}>
+                  {checked ? <CheckCircle size={15} weight="fill" aria-hidden="true" /> : <Info size={15} aria-hidden="true" />}
+                </button>
+              )}{' '}
+            </span>
+          ))}
+        </p>
+        <div id={`src-${sec.key}`}>
+          {shown && (
+            <div className="src-list">
+              <b>Measured facts behind this sentence</b>
+              <ul>{shown.facts.map((f) => <li key={f.id}>{plainFact(f)}</li>)}</ul>
+            </div>
+          )}
+        </div>
+      </>
+    )
   }
-
-  const text = (sec: Section) => (
-    <p>
-      {sec.sentences.map((s, si) => (
-        <span key={si}>
-          {splitCitations(s).map((part, pi) => {
-            if ('text' in part) return <span key={pi}>{part.text}</span>
-            const key = `${sec.key}-${si}-${pi}`
-            const label = part.facts.map((id) => byId.get(id)).filter(Boolean).map((f) => factText(f!)).join('; ')
-            return (
-              <button key={pi} className="chip" title={label} aria-label={`Source facts: ${label}`}
-                      aria-expanded={active === key}
-                      onMouseEnter={() => show(part.facts, key)} onMouseLeave={() => show([], null)}
-                      onFocus={() => show(part.facts, key)} onBlur={() => show([], null)}
-                      onClick={() => show(part.facts, active === key ? null : key)}>
-                {part.facts.join(',')}
-              </button>
-            )
-          })}{' '}
-        </span>
-      ))}
-    </p>
-  )
   const plain = (sec: Section) => <div key={sec.key}><h3>{sec.title}</h3>{text(sec)}</div>
 
   const first = report.sections.filter((s) => s.key === 'recommendation')
@@ -55,7 +67,7 @@ export function Report({ report, facts, onHighlight }: Props) {
       <div className="row spread">
         <h2 className="title" id="h-report">Why this image</h2>
         {ai
-          ? <span className="pill ok"><Brain size={13} aria-hidden="true" /> AI reasoning · every sentence checked</span>
+          ? <span className="pill ok"><Brain size={13} aria-hidden="true" /> AI reasoning{checked && ' · every sentence checked'}</span>
           : <span className="pill neutral"><FileText size={13} aria-hidden="true" /> Standard report</span>}
       </div>
       {first.map(plain)}
@@ -71,7 +83,9 @@ export function Report({ report, facts, onHighlight }: Props) {
       <p className="caption" style={{ marginTop: '1rem' }}>
         {ai && <>The image was chosen first; the AI then explained the choice from the measurements.{' '}
           {refused > 0 && `The checker refused ${refused} draft ${refused === 1 ? 'sentence' : 'sentences'}, which ${refused === 1 ? 'is' : 'are'} not shown. `}</>}
-        Each chip names the measured facts behind a sentence; hover or focus it to highlight those images.
+        {checked
+          ? 'A check mark means the sentence was compared with the measurements. Select it to see them.'
+          : 'Select the mark after a sentence to see the measurements it refers to.'}
       </p>
     </section>
   )
