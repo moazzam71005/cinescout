@@ -3,6 +3,7 @@ import io
 import random
 import zipfile
 
+import numpy as np
 import pytest
 
 from cinescout_core.ingest import read_series, IngestError, PHI_KEYWORDS
@@ -13,7 +14,7 @@ from cinescout_core.verify import verify_report, check_sentence
 from cinescout_core import pipeline
 from cinescout_core.pipeline import analyse, AnalysisFailed
 
-from synth import series_files, FakeSegmenter, dicom_bytes, phantom
+from synth import series_files, FakeSegmenter, dicom_bytes, phantom, ring_masks
 
 
 # ------------------------------------------------------------------ ingest
@@ -457,3 +458,34 @@ def test_missing_citations_are_completed_but_claims_are_still_checked():
     assert check_reasoning(good, by, rows, {}, 8, None, True) and check(good) is None
     assert "wrong way" in check(f"Image {n} has more even signal than image 8 [{nb.id}].")
     assert check("Image 8 was chosen.") == "no fact cited"
+
+
+def test_region_colours_match_the_anatomy():
+    """Label 1 is the blood pool inside the ring. Older research code called it RV, so the order is pinned here."""
+    import base64
+    import io
+    from PIL import Image
+    from cinescout_core.render import LABEL_RGB, render_labels
+    from cinescout_core.segment import LV, MYO, RV
+    blood, myo = ring_masks()
+    mask = np.zeros(blood.shape, np.uint8)
+    mask[myo], mask[blood], mask[100:110, 20:30] = MYO, LV, RV
+    png = render_labels(mask).split(",", 1)[1]
+    rgba = np.asarray(Image.open(io.BytesIO(base64.b64decode(png))))
+    y, x = (int(v.mean()) for v in np.nonzero(blood))       # centre of the ring
+    assert tuple(rgba[y, x, :3]) == LABEL_RGB[LV] == (255, 200, 0)
+    assert tuple(rgba[105, 25, :3]) == LABEL_RGB[RV] == (50, 100, 255)
+    assert (rgba[mask == 0, 3] == 0).all() and (rgba[mask != 0, 3] > 0).all()
+
+
+def test_only_the_muscle_is_scored():
+    """Changing the blood pools must not move the selector's numbers (they are studied separately, not scored)."""
+    from cinescout_core.measure import measure, offsets_for
+    blood, myo = ring_masks()
+    mask = np.zeros(blood.shape, np.uint8)
+    mask[myo], mask[blood] = 2, 1
+    images = [phantom(hz, i).astype(float) for i, hz in enumerate(offsets_for(list(range(1, 14)), -150, 25))]
+    dark_pool = [np.where(blood, 0.2 * im, im) for im in images]
+    nums, offs = list(range(1, 14)), offsets_for(list(range(1, 14)), -150, 25)
+    a, b = (measure(x, mask, nums, offs)[0] for x in (images, dark_pool))
+    assert [(r.homogeneity, r.banded_fraction, r.trough_depth) for r in a] == [(r.homogeneity, r.banded_fraction, r.trough_depth) for r in b]
