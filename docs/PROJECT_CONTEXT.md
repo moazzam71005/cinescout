@@ -125,7 +125,7 @@ models and LLM "agents". The **honesty audit (2026-11-12)** re-computed everythi
    ![Checks applied to each report sentence](figures/verifier.png)
 
 6. **Show:** a web page with the answer, a filmstrip of all offsets with banding bars, the
-   recommended image next to its alternatives, the report with a check
+   recommended image next to its alternatives (muscle and banding, all three heart regions, or plain), the report with a check
    mark per sentence that opens its measured facts in plain words, measurement tables, the band-null map, checks,
    versions, doctor feedback and a printable report.
    The web app has three routes: a landing page (`#/`), a sign-in screen for the access code (`#/signin`, checked
