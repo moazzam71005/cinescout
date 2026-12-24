@@ -174,3 +174,17 @@ def test_neural_switch_reaches_the_runner(tmp_path, monkeypatch):
             files = [("files", (n, b, "application/dicom")) for n, b in series_files()]
             wait(c, c.post("/api/analyses", files=files, data=data).json()["id"])
     assert seen == [{"neural": False}, {"neural": True}, {}]
+
+
+def test_unusable_zip_ends_with_a_reason_the_user_can_act_on(client):
+    """Not the generic "something went wrong"."""
+    body = wait(client, upload(client, [("scout.zip", b"PK\x03\x04 not really a zip")]).json()["id"])
+    assert body["stage"] == "failed" and body["result"] is None
+    assert body["issues"][0]["code"] == "ZIP_DAMAGED" and "upload the folder" in body["issues"][0]["fix"]
+
+
+def test_a_failed_upload_does_not_block_the_next_one(client):
+    bad = upload(client, [("scout.zip", b"PK\x03\x04 broken")]).json()["id"]
+    good = upload(client, series_files()).json()["id"]
+    assert wait(client, bad)["stage"] == "failed"
+    assert wait(client, good)["result"]["selection"]["image_no"] == 8
