@@ -67,9 +67,12 @@ def measure(images: list[np.ndarray], mask: np.ndarray, instance_numbers: list[i
         px = img[myo].astype(np.float64)
         mu = float(px.mean())
         sd = float(px.std())
-        hom = max(0.0, 1.0 - sd / max(mu, 1e-6))
-        bfm = float((px < BAND_THRESHOLD * mu).mean()) if mu > 1e-6 else 0.0
-        trough = max(0.0, (mu - float(np.percentile(px, 5))) / mu) if mu > 1e-6 else 0.0
+        if mu > 1e-6:
+            hom = max(0.0, 1.0 - sd / mu)
+            bfm = float((px < BAND_THRESHOLD * mu).mean())
+            trough = max(0.0, (mu - float(np.percentile(px, 5))) / mu)
+        else:  # no signal over the whole muscle is the worst case, not a perfectly even one
+            hom, bfm, trough = 0.0, 1.0, 1.0
         nd = float(np.percentile(np.abs(f - nmap[roi]), 5)) if roi.any() else None
         rows.append(ImageMetrics(n, f, hom, bfm, trough, mu, nd))
     return rows, nmap

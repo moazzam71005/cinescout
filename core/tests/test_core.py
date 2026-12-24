@@ -489,3 +489,13 @@ def test_only_the_muscle_is_scored():
     nums, offs = list(range(1, 14)), offsets_for(list(range(1, 14)), -150, 25)
     a, b = (measure(x, mask, nums, offs)[0] for x in (images, dark_pool))
     assert [(r.homogeneity, r.banded_fraction, r.trough_depth) for r in a] == [(r.homogeneity, r.banded_fraction, r.trough_depth) for r in b]
+
+
+def test_muscle_without_signal_scores_worst_not_best():
+    _, myo = ring_masks()
+    mask = np.where(myo, 2, 0).astype(np.uint8)
+    good = phantom(25).astype(float)
+    dark = np.where(myo, 0.0, good)
+    rows, _ = measure([good, dark], mask, [1, 2], [0.0, 25.0])
+    assert rows[1].homogeneity == 0.0 and rows[1].banded_fraction == 1.0 and rows[1].trough_depth == 1.0
+    assert rows[0].homogeneity > 0.9
