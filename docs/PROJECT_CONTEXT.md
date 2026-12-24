@@ -222,7 +222,7 @@ research question (below).
 | D4 | Async jobs + polling (`POST` → id, `GET` → stage/result) | U-Net takes several seconds to tens of seconds on CPU |
 | D6 | Host as one Docker image. Planned on a Hugging Face Space; Docker Spaces now need a paid plan (Dec 2026), so: laptop + tunnel for demos, SEECS VM or student cloud credit for longer | Cheap, one Docker image |
 | D7 | The server owns all user-facing text; TS types are generated from OpenAPI | One contract, no drift |
-| D8 | Skip junk files; decode compressed DICOM; block unsupported compression with a clear message | Real-world folders are messy |
+| D8 | Skip junk files; decode compressed DICOM; block unsupported compression with a clear message. Also block blank, incomplete, multi-frame and inverted images, numbering that does not start near 1, and damaged, locked or oversized .zip files | Real-world folders are messy. A blank image has no uneven signal, so it used to score as perfect |
 | D9 | Evaluate explanations on all 25 cases (verifier pass rate) | Measure report quality, not assume it |
 | D10 | Queue ≤ 3 waiting, ≤ 50 results kept, 30-min expiry | Bounded memory on a small host |
 | D11 | v0.1 selector is parameter-free | No in-sample tuning, so the numbers are honest |

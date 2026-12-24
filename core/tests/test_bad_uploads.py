@@ -1,0 +1,133 @@
+"""Uploads that used to crash, hang or, worse, give a confident answer. All series are synthetic."""
+import io
+import zipfile
+
+import numpy as np
+import pydicom
+import pytest
+
+from cinescout_core import ingest
+from cinescout_core.ingest import IngestError, read_series
+from cinescout_core.pipeline import AnalysisFailed, analyse
+
+from synth import FakeSegmenter, series_files
+
+
+def edited(change):
+    """The phantom series after change(dataset, position) on every image."""
+    out = []
+    for i, (name, data) in enumerate(series_files()):
+        ds = pydicom.dcmread(io.BytesIO(data))
+        change(ds, i)
+        buf = io.BytesIO()
+        ds.save_as(buf)
+        out.append((name, buf.getvalue()))
+    return out
+
+
+def pixels(ds, arr):
+    ds.PixelData = arr.astype(np.uint16).tobytes()
+
+
+def renumber(start):
+    return lambda ds, i: setattr(ds, "InstanceNumber", start + i)
+
+
+def zipped(files):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files:
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def code_of(files):
+    with pytest.raises(IngestError) as e:
+        read_series(files)
+    issue = e.value.issues[0]
+    assert issue.severity == "block" and issue.message and issue.fix
+    return issue.code, issue.message
+
+
+def blank(which):
+    def change(ds, i):
+        if i in which:
+            pixels(ds, np.zeros(ds.pixel_array.shape))
+    return change
+
+
+def test_a_blank_image_is_named_and_refused():
+    assert code_of(edited(blank({2}))) == ("BLANK_IMAGE", "Image 3 is blank.")
+
+
+def test_a_blank_series_never_gets_a_recommendation():
+    with pytest.raises(AnalysisFailed) as e:
+        analyse(edited(blank(range(13))), segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False)
+    assert e.value.issues[0].code == "BLANK_IMAGE"
+
+
+@pytest.mark.parametrize("start", [-3, 101, 5_000_000])   # the last one used to hang the server
+def test_numbering_that_says_nothing_about_the_offset_is_refused(start):
+    code, message = code_of(edited(renumber(start)))
+    assert code == "NUMBERING" and f"{start} to {start + 12}" in message
+
+
+def test_numbering_from_zero_is_analysed_without_trusting_the_hz():
+    files = edited(renumber(0))
+    r = analyse(files, segmenter=FakeSegmenter(), use_llm=False, use_arbitration=False)
+    assert not r.protocol.sign_confirmed and "OFFSETS_ASSUMED" in {i.code for i in r.issues}
+
+
+def test_images_missing_from_the_start_are_still_accepted():
+    s, issues = read_series(series_files(skip=range(1, 9)))      # only images 9 to 13
+    assert s.instance_numbers == [9, 10, 11, 12, 13]
+    assert "MISSING_IMAGES" in {i.code for i in issues}
+
+
+def test_several_frames_in_one_file_are_refused():
+    def change(ds, _):
+        a = ds.pixel_array
+        ds.NumberOfFrames = 2
+        pixels(ds, np.stack([a * 0, a]))
+    assert code_of(edited(change))[0] == "MULTI_FRAME"
+
+
+def test_inverted_grey_values_are_refused():
+    assert code_of(edited(lambda ds, _: setattr(ds, "PhotometricInterpretation", "MONOCHROME1")))[0] == "INVERTED_GREY"
+
+
+def test_an_incomplete_image_is_not_called_a_compression_problem():
+    def change(ds, i):
+        if i == 5:
+            ds.PixelData = ds.PixelData[:1000]
+    code, message = code_of(edited(change))
+    assert code == "DAMAGED_IMAGE" and "Image 6" in message
+
+
+def test_empty_header_fields_do_not_crash():
+    def change(ds, _):
+        ds.PixelSpacing = None
+        ds.MagneticFieldStrength = None
+    s, _ = read_series(edited(change))
+    assert len(s.images) == 13 and s.meta["pixel_spacing"] == [1.0, 1.0]
+
+
+def test_zip_with_a_password_is_explained():
+    data = bytearray(zipped(series_files()))
+    for mark, flag in ((b"PK\x01\x02", 8), (b"PK\x03\x04", 6)):   # set the "encrypted" bit of every entry
+        at = data.find(mark)
+        while at >= 0:
+            data[at + flag] |= 1
+            at = data.find(mark, at + 4)
+    assert code_of([("scout.zip", bytes(data))])[0] == "ZIP_PASSWORD"
+
+
+@pytest.mark.parametrize("damage", [lambda z: z[:3000] + b"\0" * 400 + z[3400:], lambda z: z[:len(z) // 2]])
+def test_damaged_zip_is_explained(damage):
+    assert code_of([("scout.zip", damage(zipped(series_files())))])[0] == "ZIP_DAMAGED"
+
+
+def test_zip_that_unpacks_to_too_much_is_refused_before_unpacking(monkeypatch):
+    monkeypatch.setattr(ingest, "MAX_UNZIPPED", 5_000_000)
+    monkeypatch.setattr(zipfile.ZipFile, "read", lambda *a, **k: pytest.fail("the .zip was unpacked"))
+    assert code_of([("scout.zip", zipped([("big.bin", b"\0" * 6_000_000)]))])[0] == "ZIP_TOO_LARGE"

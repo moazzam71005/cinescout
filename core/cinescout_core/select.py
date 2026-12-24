@@ -55,7 +55,7 @@ def is_configured_sweep(meta: dict, cfg: dict) -> bool:
     Any number of offsets can be analysed. The DICOM files do not record the offsets though, so for a scout of
     another length the Hz values are a guess and only the image number can be relied on.
     """
-    return meta.get("max_instance", meta.get("n_images")) == cfg["fingerprint"]["n_images"]
+    return meta.get("min_instance", 1) >= 1 and meta.get("max_instance", meta.get("n_images")) == cfg["fingerprint"]["n_images"]
 
 
 def window_around(rows: list[ImageMetrics], image_no: int, frac: float) -> list[int]:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -40,6 +41,9 @@ PHI_KEYWORDS: tuple[str, ...] = (
     "StudyTime", "PatientState", "PregnancyStatus", "SmokingStatus",
     "MedicalAlerts", "ResponsiblePerson", "ResponsibleOrganization",
 )
+
+MAX_UNZIPPED = 200 * 1024 * 1024   # bytes; a scout is about 2 MB
+MAX_ZIP_ENTRIES = 2000
 
 KEEP_FOR_ANALYSIS = (
     "Modality", "MagneticFieldStrength", "SequenceName", "FlipAngle", "Rows", "Columns",
@@ -80,18 +84,31 @@ def deidentify(ds: pydicom.Dataset) -> pydicom.Dataset:
     return ds
 
 
+def _block(code: str, message: str, fix: str) -> IngestError:
+    return IngestError([Issue(code, "block", message, fix)])
+
+
 def _expand(files: Iterable[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+    """Unpack .zip uploads. The sizes are checked before anything is unpacked, so a small file cannot fill the memory."""
     out: list[tuple[str, bytes]] = []
+    left = MAX_UNZIPPED
     for name, data in files:
         if name.lower().endswith(".zip") or data[:4] == b"PK\x03\x04":
             try:
                 with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                    for info in zf.infolist():
-                        if not info.is_dir():
-                            out.append((info.filename, zf.read(info)))
+                    entries = [i for i in zf.infolist() if not i.is_dir()]
+                    left -= sum(i.file_size for i in entries)
+                    if left < 0 or len(entries) > MAX_ZIP_ENTRIES:
+                        raise _block("ZIP_TOO_LARGE", "The .zip unpacks to far more than one frequency scout.",
+                                     "Put only the frequency-scout series in the .zip.")
+                    if any(i.flag_bits & 1 for i in entries):
+                        raise _block("ZIP_PASSWORD", "The .zip is protected with a password.",
+                                     "Upload it without a password, or upload the folder itself.")
+                    out.extend((i.filename, zf.read(i)) for i in entries)
                 continue
-            except zipfile.BadZipFile:
-                pass
+            except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
+                raise _block("ZIP_DAMAGED", "The .zip is damaged or uses an unsupported format, so it can't be opened.",
+                             "Create the .zip again, or upload the folder itself.")
         out.append((name, data))
     return out
 
@@ -158,21 +175,41 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
                                  "Two images share the same InstanceNumber.",
                                  "Upload each image of the series once.")])
 
+    # The offset is read from the image number, so a numbering that does not start near 1 says nothing about it.
+    absent = max(numbers) - len([n for n in numbers if n >= 1])
+    if min(numbers) < 0 or absent > len(numbers) + 10:
+        raise _block("NUMBERING", f"The images are numbered {min(numbers)} to {max(numbers)}. CineScout reads the frequency "
+                                  "offset from the image number, which should start at 1.",
+                     "Export the original series from the scanner without renumbering it.")
+
     images: list[np.ndarray] = []
+    blank: list[int] = []
     for d in datasets:
+        if int(getattr(d, "NumberOfFrames", None) or 1) > 1:
+            raise _block("MULTI_FRAME", "The images are stored as several frames in one file, which isn't supported.",
+                         "Export the series as one file per image.")
+        if str(getattr(d, "PhotometricInterpretation", "")) == "MONOCHROME1":
+            raise _block("INVERTED_GREY", "The images are stored with inverted grey values, so dark bands would look bright.",
+                         "Export the original images from the scanner (MONOCHROME2).")
         try:
             arr = d.pixel_array.astype(np.float32)
         except Exception:
             ts = getattr(getattr(d, "file_meta", None), "TransferSyntaxUID", None)
-            name = getattr(ts, "name", str(ts))
-            raise IngestError([Issue("UNSUPPORTED_COMPRESSION", "block",
-                                     f"Unsupported DICOM compression: {name}.",
-                                     "Export the series uncompressed (Explicit VR Little Endian).")])
+            if not getattr(ts, "is_compressed", False):
+                raise _block("DAMAGED_IMAGE", f"Image {inst(d)} is damaged or incomplete.", "Copy or export the series again.")
+            raise _block("UNSUPPORTED_COMPRESSION", f"Unsupported DICOM compression: {getattr(ts, 'name', str(ts))}.",
+                         "Export the series uncompressed (Explicit VR Little Endian).")
         if arr.ndim == 3:  # multi-frame or RGB: take luminance / first frame
             arr = arr.mean(axis=-1) if arr.shape[-1] in (3, 4) else arr[0]
         slope = float(getattr(d, "RescaleSlope", 1) or 1)
         inter = float(getattr(d, "RescaleIntercept", 0) or 0)
+        if arr.min() == arr.max():
+            blank.append(inst(d))
         images.append(arr * slope + inter)
+
+    if blank:  # an empty image has no uneven signal, so it would look perfect
+        named = "Image " + str(blank[0]) + " is" if len(blank) == 1 else "Images " + ", ".join(map(str, blank)) + " are"
+        raise _block("BLANK_IMAGE", f"{named} blank.", "Export the series again and check that every image shows the heart.")
 
     shapes = {im.shape for im in images}
     if len(shapes) > 1:
@@ -199,8 +236,9 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
         "rows": int(getattr(first, "Rows", images[0].shape[0])),
         "columns": int(getattr(first, "Columns", images[0].shape[1])),
         "field_strength": float(fs) if fs is not None else None,
-        "pixel_spacing": [float(x) for x in getattr(first, "PixelSpacing", [1.0, 1.0])],
+        "pixel_spacing": [float(x) for x in (getattr(first, "PixelSpacing", None) or [1.0, 1.0])],
         "n_images": len(images),
+        "min_instance": min(numbers),
         "max_instance": max(numbers),
     }
     label = str(getattr(first, "SeriesDescription", "") or "").strip() or "Frequency scout"
