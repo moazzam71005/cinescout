@@ -176,3 +176,17 @@ def test_the_same_picture_twice_is_reported():
 
 def test_a_normal_series_has_no_repeats():
     assert read_series(series_files())[1] == []
+
+
+@pytest.mark.parametrize("implicit_vr", [False, True])
+def test_patient_details_inside_sequences_are_removed_too(implicit_vr):
+    inner, outer, ds = pydicom.Dataset(), pydicom.Dataset(), pydicom.Dataset()
+    inner.PatientName, inner.CodeMeaning = "Doe^Jane", "kept"
+    outer.PatientID, outer.ConceptCodeSequence = "MRN123456", [inner]
+    ds.ReferencedImageSequence, ds.FlipAngle = [outer], 50
+    buf = io.BytesIO()
+    ds.save_as(buf, implicit_vr=implicit_vr, little_endian=True)  # read back, as an upload is
+    buf.seek(0)
+    clean = str(ingest.deidentify(pydicom.dcmread(buf, force=True)))
+    assert "Doe" not in clean and "MRN" not in clean
+    assert "kept" in clean and "Flip Angle" in clean
