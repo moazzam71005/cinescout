@@ -21,6 +21,7 @@ const go = (p: Page) => { location.hash = p === 'landing' ? '#/' : `#/${p}` }
 export default function App() {
   const [page, setPage] = useState<Page>(pageFromHash)
   const [health, setHealth] = useState<Health>()
+  const [offline, setOffline] = useState(false)
   const [hasCode, setHasCode] = useState(!!accessCode.get())
   const [notice, setNotice] = useState<string>()
   const [view, setView] = useState<View>({ kind: 'upload' })
@@ -38,9 +39,20 @@ export default function App() {
   useEffect(() => {
     const on = () => setPage(pageFromHash())
     window.addEventListener('hashchange', on)
-    api.health().then(setHealth).catch(() => {})
     return () => window.removeEventListener('hashchange', on)
   }, [])
+
+  // Ask again on every screen, so the page never shows an old state, and keep trying while the server is away.
+  useEffect(() => {
+    let timer: number | undefined
+    let left = false
+    const ask = () => api.health().then(
+      (h) => { if (!left) { setHealth(h); setOffline(false) } },
+      () => { if (!left) { setOffline(true); timer = window.setTimeout(ask, 5000) } },
+    )
+    void ask()
+    return () => { left = true; window.clearTimeout(timer) }
+  }, [page, view.kind])
 
   // The workspace needs a code when the server asks for one.
   useEffect(() => {
@@ -130,7 +142,7 @@ export default function App() {
 
   const start = () => go(!needCode || hasCode ? 'app' : 'signin')
 
-  if (page === 'landing') return <Landing needCode={needCode} signedIn={hasCode} health={health} onStart={start} />
+  if (page === 'landing') return <Landing needCode={needCode} signedIn={hasCode} health={health} offline={offline} onStart={start} />
   if (page === 'signin')
     return <SignIn notice={notice} onBack={() => go('landing')}
                    onDone={() => { setHasCode(true); setNotice(undefined); go('app') }} />
@@ -149,7 +161,7 @@ export default function App() {
       <main>
         {view.kind === 'upload' && (
           <Upload files={files} setFiles={(f) => { setFiles(f); setProblem(undefined) }} onAnalyse={analyse}
-                  submitting={submitting} problem={problem} health={health} neural={neural} setNeural={setNeural} />
+                  submitting={submitting} problem={problem} health={health} offline={offline} neural={neural} setNeural={setNeural} />
         )}
         {view.kind === 'run' && <Analysing status={view.status} lost={view.lost} neural={neural} onCancel={reset} />}
         {view.kind === 'result' && <Result id={view.id} result={view.result} />}

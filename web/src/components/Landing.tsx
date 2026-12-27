@@ -6,7 +6,7 @@ import { ScanViewer } from './ScanViewer'
 import { Wordmark } from './Wordmark'
 import './landing.css'
 
-type Props = { needCode: boolean; signedIn: boolean; health?: Health; onStart: () => void }
+type Props = { needCode: boolean; signedIn: boolean; health?: Health; offline?: boolean; onStart: () => void }
 
 const STEPS = [
   ['Read', 'Patient details are removed as the DICOM files arrive. Images are ordered by instance number, so a missing one is reported.'],
@@ -21,7 +21,7 @@ const SAFETY = [
   'Uploaded files are deleted when the analysis ends. Results expire after 30 minutes.',
 ]
 
-export function Landing({ needCode, signedIn, health, onStart }: Props) {
+export function Landing({ needCode, signedIn, health, offline, onStart }: Props) {
   const open = !needCode || signedIn
   const pick = demo.images[PICK]
   return (
@@ -44,8 +44,8 @@ export function Landing({ needCode, signedIn, health, onStart }: Props) {
             <div className="ld-actions">
               <button className="btn btn-primary btn-lg" onClick={onStart}>{open ? 'Open workspace' : 'Sign in'}</button>
               <span className="ld-server" role="status">
-                <i className={`led${health ? (health.model_loaded ? ' ok' : ' warn') : ''}`} aria-hidden="true" />
-                {health ? (health.model_loaded ? 'Server ready' : 'Loading the model') : 'Checking the server'}
+                <i className={`led${offline ? ' warn' : health ? (health.model_loaded ? ' ok' : ' warn') : ''}`} aria-hidden="true" />
+                {offline ? "Can't reach the server, trying again" : health ? (health.model_loaded ? 'Server ready' : 'Model not installed') : 'Checking the server'}
               </span>
             </div>
           </div>

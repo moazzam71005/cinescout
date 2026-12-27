@@ -11,11 +11,12 @@ type Props = {
   submitting: boolean
   problem?: { issues?: Issue[]; message?: string; retry?: boolean }
   health?: Health
+  offline?: boolean // the last health check got no answer
   neural?: boolean // undefined = the ranker is not installed on this server
   setNeural: (on: boolean) => void
 }
 
-export function Upload({ files, setFiles, onAnalyse, submitting, problem, health, neural, setNeural }: Props) {
+export function Upload({ files, setFiles, onAnalyse, submitting, problem, health, offline, neural, setNeural }: Props) {
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
@@ -148,10 +149,13 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
           <h2 className="headline">Engine</h2>
           <dl className="mini-kv callout">
             <dt><Cpu size={14} aria-hidden="true" /> Model</dt>
-            <dd>{health ? <span className={`pill ${health.model_loaded ? 'ok' : 'warn'}`}>{health.model_loaded ? 'ready' : 'loading'}</span> : <span className="pill neutral">…</span>}</dd>
+            <dd>{offline ? <span className="pill warn">no answer</span>
+              : health ? <span className={`pill ${health.model_loaded ? 'ok' : 'warn'}`}>{health.model_loaded ? 'ready' : 'not installed'}</span>
+              : <span className="pill neutral">…</span>}</dd>
             <dt>Selector</dt><dd className="mono">{health?.selector ?? '—'}</dd>
             <dt>In progress</dt><dd className="mono">{health?.jobs_in_progress ?? '—'}</dd>
           </dl>
+          {offline && <p className="caption" role="status">The server doesn't answer. CineScout keeps trying; your files are kept.</p>}
           {neural !== undefined && (
             <label className="switch-row in-card">
               <span>
