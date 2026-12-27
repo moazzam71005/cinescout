@@ -28,7 +28,24 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
   const tooBig = bytes > maxMb * 1024 * 1024
   const sweep = health?.protocol
   const canGo = kept.length > 0 && !tooMany && !tooBig && !submitting
-  const take = (list: File[]) => setFiles(list)
+  const [note, setNote] = useState('')
+  const take = (list: File[]) => {
+    if (!list.some((f) => !isJunk(f))) return setNote('No usable files were found there. Choose the folder that holds the DICOM images, or a .zip of it.')
+    setNote('')
+    setFiles(list)
+  }
+  const drop = async (dt: DataTransfer) => {
+    try {
+      take(await filesFromDrop(dt))
+    } catch {
+      setNote("Those files couldn't be read. Copy them to this computer first, or upload a .zip.")
+    }
+  }
+  const chosen = (el: HTMLInputElement) => {
+    const list = Array.from(el.files ?? [])
+    el.value = '' // so that choosing the same files again counts as a change
+    if (list.length) take(list) // empty = the dialog was cancelled: keep what was there
+  }
 
   return (
     <section className="screen workspace" aria-labelledby="h-up">
@@ -46,7 +63,7 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
           onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
           onDragOver={(e) => { e.preventDefault(); setOver(true) }}
           onDragLeave={() => setOver(false)}
-          onDrop={async (e) => { e.preventDefault(); setOver(false); take(await filesFromDrop(e.dataTransfer)) }}
+          onDrop={(e) => { e.preventDefault(); setOver(false); void drop(e.dataTransfer) }}
           aria-describedby="drop-hint"
         >
           <span className="corner tl" aria-hidden="true" /><span className="corner tr" aria-hidden="true" />
@@ -59,9 +76,9 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
             </div>
           </div>
         </button>
-        <input ref={input} type="file" multiple hidden onChange={(e) => take(Array.from(e.target.files ?? []))} />
+        <input ref={input} type="file" multiple hidden onChange={(e) => chosen(e.target)} />
         <input ref={folder} type="file" hidden {...({ webkitdirectory: '' } as object)}
-               onChange={(e) => take(Array.from(e.target.files ?? []))} />
+               onChange={(e) => chosen(e.target)} />
 
         <div className="summary">
           <div className="row" style={{ gap: '.75rem' }}>
@@ -83,6 +100,12 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
           </button>
         </div>
 
+        {note && (
+          <div className="alert" role="alert">
+            <WarningOctagon size={20} weight="fill" aria-hidden="true" />
+            <div><b>{note}</b></div>
+          </div>
+        )}
         {problem?.issues?.filter((i) => i.severity === 'block').map((i) => (
           <div className="alert" role="alert" key={i.code}>
             <WarningOctagon size={20} weight="fill" aria-hidden="true" />

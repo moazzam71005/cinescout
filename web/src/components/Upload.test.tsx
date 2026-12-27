@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Health } from '../api/client'
 import { Upload } from './Upload'
@@ -32,5 +32,40 @@ describe('what the server states', () => {
     rerender(<Upload {...props} health={health({ protocol: { min_hz: -100, step_hz: 20, sign_convention: 'scanner', sign_confirmed: true } })} />)
     expect(screen.getByText('−100 Hz')).toBeTruthy()
     expect(screen.getByText('20 Hz')).toBeTruthy()
+  })
+})
+
+describe('choosing files', () => {
+  const input = (c: HTMLElement) => c.querySelector<HTMLInputElement>('input[type=file]')!
+  const setup = () => {
+    const setFiles = vi.fn()
+    const { container } = render(<Upload {...props} setFiles={setFiles} health={health()} />)
+    return { setFiles, container }
+  }
+
+  it('keeps the files when the dialog is cancelled', () => {
+    const { setFiles, container } = setup()
+    fireEvent.change(input(container), { target: { files: [] } })
+    expect(setFiles).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says so when nothing usable was chosen, and clears that once something is', () => {
+    const { setFiles, container } = setup()
+    fireEvent.change(input(container), { target: { files: [file('DICOMDIR'), file('.DS_Store')] } })
+    expect(screen.getByRole('alert').textContent).toMatch(/No usable files/)
+    expect(setFiles).not.toHaveBeenCalled()
+    fireEvent.change(input(container), { target: { files: [file('img1.dcm')] } })
+    expect(setFiles).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('explains a drop that cannot be read', async () => {
+    const { setFiles } = setup()
+    const broken = { isFile: true, name: 'a', file: (_: unknown, fail: (e: Error) => void) => fail(new Error('gone')) }
+    fireEvent.drop(screen.getByRole('button', { name: /Drop the folder/ }),
+      { dataTransfer: { items: [{ webkitGetAsEntry: () => broken }], files: [] } })
+    expect((await screen.findByRole('alert')).textContent).toMatch(/couldn't be read/)
+    expect(setFiles).not.toHaveBeenCalled()
   })
 })
