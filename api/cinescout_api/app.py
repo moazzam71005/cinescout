@@ -176,12 +176,19 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
                          queue_position=store.position(job.id), issues=job.issues,
                          result=job.result if job.stage == "done" else None)
 
-    @app.post("/api/feedback", status_code=204, responses={404: {"model": ErrorBody}})
+    @app.post("/api/feedback", status_code=204,
+              responses={400: {"model": ErrorBody}, 404: {"model": ErrorBody}})
     def post_feedback(body: FeedbackIn):
         job = store.get(body.analysis_id)
         if job is None or job.result is None:
             raise HTTPException(404, "This analysis is no longer available, so feedback can't be linked to it.")
         sel = job.result.selection
+        if body.chosen_image_no is not None and body.chosen_image_no not in {r.image_no for r in job.result.images}:
+            raise HTTPException(400, f"This series has no image {body.chosen_image_no}.")
+        if body.agree and body.chosen_image_no != sel.image_no:
+            raise HTTPException(400, "Agreeing means choosing the recommended image.")
+        if not body.agree and body.chosen_image_no is None:
+            raise HTTPException(400, "Choose the image you would use.")
         fb.save(fb.make_record(body.analysis_id, body.agree, body.chosen_image_no, body.comment,
                                sel.image_no, sel.abstain, job.result.versions.selector))
         return None

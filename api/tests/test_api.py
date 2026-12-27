@@ -188,3 +188,20 @@ def test_a_failed_upload_does_not_block_the_next_one(client):
     good = upload(client, series_files()).json()["id"]
     assert wait(client, bad)["stage"] == "failed"
     assert wait(client, good)["result"]["selection"]["image_no"] == 8
+
+
+@pytest.mark.parametrize("answer,ok", [
+    ({"agree": True, "chosen_image_no": 8}, True),
+    ({"agree": False, "chosen_image_no": 7}, True),
+    ({"agree": False, "chosen_image_no": 99}, False),   # not in the series
+    ({"agree": False, "chosen_image_no": None}, False),  # says no without saying which
+    ({"agree": True, "chosen_image_no": 3}, False),      # contradicts itself
+])
+def test_feedback_must_name_an_image_of_the_series(client, tmp_path, answer, ok):
+    jid = upload(client, series_files()).json()["id"]
+    wait(client, jid)
+    r = client.post("/api/feedback", json={"analysis_id": jid, **answer})
+    assert r.status_code == (204 if ok else 400)
+    assert (tmp_path / "feedback.jsonl").exists() is ok
+    if not ok:
+        assert isinstance(r.json()["detail"], str)  # a sentence the web app can show
