@@ -221,3 +221,15 @@ def test_a_new_build_is_picked_up_without_clearing_the_browser(tmp_path, monkeyp
         for r in (page, asset, gone, c.get("/api/health")):
             assert r.headers["x-content-type-options"] == "nosniff"
             assert r.headers["referrer-policy"] == "no-referrer"
+
+
+def test_health_states_the_limits_the_server_enforces(tmp_path, monkeypatch):
+    monkeypatch.setattr("cinescout_api.app.MAX_FILES", 6)
+    monkeypatch.setattr("cinescout_api.app.MAX_BYTES", 1024 * 1024)
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "")
+    with TestClient(create_app(runner=fake_runner, feedback=FeedbackStore(str(tmp_path), "", ""))) as c:
+        h = c.get("/api/health").json()
+        assert (h["max_files"], h["max_upload_mb"]) == (6, 1)
+        assert upload(c, [(f"f{i}", b"x") for i in range(7)]).status_code == 413
+        big = upload(c, [("a", b"x" * (600 * 1024)), ("b", b"x" * (600 * 1024))])
+        assert big.status_code == 413 and "larger than 1 MB" in big.json()["detail"]

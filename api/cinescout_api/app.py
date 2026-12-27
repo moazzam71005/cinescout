@@ -68,6 +68,8 @@ class Health(BaseModel):
     protocol: Protocol
     neural_available: bool  # the ViT+BiLSTM ranker is installed and can be switched on per analysis
     neural_default: bool
+    max_files: int          # upload limits, so the web app states the ones this server enforces
+    max_upload_mb: int
 
 
 class ErrorBody(BaseModel):
@@ -144,7 +146,8 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
                       protocol=Protocol(min_hz=cfg["protocol"]["min_hz"], step_hz=cfg["protocol"]["step_hz"],
                                         sign_convention=cfg["protocol"]["sign_convention"],
                                         sign_confirmed=cfg["protocol"]["sign_convention"] != "UNCONFIRMED"),
-                      neural_available=neural_available(cfg), neural_default=neural_default(cfg))
+                      neural_available=neural_available(cfg), neural_default=neural_default(cfg),
+                      max_files=MAX_FILES, max_upload_mb=MAX_BYTES // (1024 * 1024))
 
     @app.get("/api/session", status_code=204, responses={401: {"model": ErrorBody}})
     def session():

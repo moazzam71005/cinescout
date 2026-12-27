@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { CheckCircle, FileArchive, FolderOpen, LockSimple, Warning, WarningOctagon, ArrowRight, Cpu } from '@phosphor-icons/react'
 import type { Health, Issue } from '../api/client'
 import { filesFromDrop, isJunk } from '../lib/files'
-import { fmtBytes, MAX_BYTES, MAX_FILES } from '../lib/format'
+import { DEFAULT_LIMITS, fmtBytes, fmtHz } from '../lib/format'
 
 type Props = {
   files: File[]
@@ -22,8 +22,11 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
 
   const kept = files.filter((f) => !isJunk(f))
   const bytes = kept.reduce((s, f) => s + f.size, 0)
-  const tooMany = kept.length > MAX_FILES
-  const tooBig = bytes > MAX_BYTES
+  const maxFiles = health?.max_files ?? DEFAULT_LIMITS.files
+  const maxMb = health?.max_upload_mb ?? DEFAULT_LIMITS.mb
+  const tooMany = kept.length > maxFiles
+  const tooBig = bytes > maxMb * 1024 * 1024
+  const sweep = health?.protocol
   const canGo = kept.length > 0 && !tooMany && !tooBig && !submitting
   const take = (list: File[]) => setFiles(list)
 
@@ -52,7 +55,7 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
             <span className="drop-icon">{kept.length ? <CheckCircle size={30} weight="fill" aria-hidden="true" /> : <FileArchive size={30} aria-hidden="true" />}</span>
             <div className="title" style={{ margin: '1rem 0 .3rem' }}>{kept.length ? 'Series ready' : 'Drop the folder or .zip'}</div>
             <div className="muted callout" id="drop-hint">
-              {kept.length ? 'Click to choose different files' : `or click to choose files · DICOM · up to ${MAX_FILES} files, 60 MB`}
+              {kept.length ? 'Click to choose different files' : `or click to choose files · DICOM · up to ${maxFiles} files, ${maxMb} MB`}
             </div>
           </div>
         </button>
@@ -69,7 +72,7 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
               <div>
                 <div className="callout mono">{kept.length} file{kept.length > 1 ? 's' : ''} · {fmtBytes(bytes)}</div>
                 {(tooMany || tooBig) && (
-                  <div className="caption" role="status">Too much data for one series. Limit {MAX_FILES} files and 60 MB. Upload only the scout folder.</div>
+                  <div className="caption" role="status">Too much data for one series. Limit {maxFiles} files and {maxMb} MB. Upload only the scout folder.</div>
                 )}
               </div>
             )}
@@ -107,8 +110,8 @@ export function Upload({ files, setFiles, onAnalyse, submitting, problem, health
           <h2 className="headline">Configured sweep</h2>
           <dl className="mini-kv callout">
             <dt>Image 1 on the scanner</dt>
-            <dd className="mono">{health?.protocol?.sign_convention === 'inverted' ? '+150' : '−150'} Hz</dd>
-            <dt>Step</dt><dd className="mono">25 Hz</dd>
+            <dd className="mono">{sweep ? fmtHz(sweep.sign_convention === 'inverted' ? -sweep.min_hz : sweep.min_hz) : '—'}</dd>
+            <dt>Step</dt><dd className="mono">{sweep ? `${sweep.step_hz} Hz` : '—'}</dd>
             <dt>Sign convention</dt>
             <dd>{health?.protocol?.sign_confirmed
               ? <span className="pill ok">{health.protocol?.sign_convention}</span>

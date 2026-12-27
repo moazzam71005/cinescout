@@ -48,5 +48,5 @@ export function splitCitations(sentence: string): Part[] {
   return out
 }
 
-export const MAX_FILES = 40
-export const MAX_BYTES = 60 * 1024 * 1024
+/** Upload limits until the server has stated its own (the server's defaults). */
+export const DEFAULT_LIMITS = { files: 40, mb: 60 }

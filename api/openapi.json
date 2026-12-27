@@ -733,6 +733,14 @@
      "neural_default": {
       "type": "boolean",
       "title": "Neural Default"
+     },
+     "max_files": {
+      "type": "integer",
+      "title": "Max Files"
+     },
+     "max_upload_mb": {
+      "type": "integer",
+      "title": "Max Upload Mb"
      }
     },
     "type": "object",
@@ -746,7 +754,9 @@
      "jobs_in_progress",
      "protocol",
      "neural_available",
-     "neural_default"
+     "neural_default",
+     "max_files",
+     "max_upload_mb"
     ],
     "title": "Health"
    },

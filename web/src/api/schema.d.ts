@@ -268,6 +268,10 @@ export interface components {
             neural_available: boolean;
             /** Neural Default */
             neural_default: boolean;
+            /** Max Files */
+            max_files: number;
+            /** Max Upload Mb */
+            max_upload_mb: number;
         };
         /** ImageRow */
         ImageRow: {
