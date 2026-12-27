@@ -140,6 +140,14 @@ def _rescale(ds: pydicom.Dataset, keyword: str, default: float) -> float | None:
     return default if empty else _number(ds, keyword)
 
 
+def _repeats(images: list[np.ndarray], numbers: list[int]) -> list[list[int]]:
+    """Image numbers that share exactly the same pixels. Two acquisitions never do, because of noise."""
+    groups: dict[bytes, list[int]] = {}
+    for im, n in zip(images, numbers):
+        groups.setdefault(im.tobytes(), []).append(n)
+    return [g for g in groups.values() if len(g) > 1]
+
+
 def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]]:
     """Parse uploaded files. Raises IngestError on blocking problems.
 
@@ -244,6 +252,13 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
     if len(shapes) > 1:
         raise IngestError([Issue("MIXED_SIZE", "block", "The images have different matrix sizes.",
                                  "Upload a single frequency-scout series.")])
+
+    repeated = _repeats(images, numbers)
+    if repeated:  # the numbering still advances, so at least one of them is not at the offset its number says
+        named = "; ".join("images " + " and ".join(map(str, g)) for g in repeated)
+        issues.append(Issue("REPEATED_IMAGE", "warn", f"The same picture is stored more than once: {named}.",
+                            "Check on the scanner that each frequency offset was acquired; "
+                            "the offsets of these images may be wrong."))
 
     first = datasets[0]
     full = list(range(1, max(numbers) + 1))

@@ -159,3 +159,20 @@ def test_unreadable_scaling_is_refused(keyword, text):  # nan used to give an an
 
 def test_unreadable_image_number_is_refused():
     assert code_of(with_text("InstanceNumber", "IS", "abc"))[0] == "NO_INSTANCE_NUMBER"
+
+
+def test_the_same_picture_twice_is_reported():
+    files = series_files()
+    fourth = pydicom.dcmread(io.BytesIO(files[3][1])).PixelData
+
+    def repeat(ds, i):
+        if i == 4:
+            ds.PixelData = fourth
+    series, issues = read_series(edited(repeat))
+    assert len(series.images) == 13  # reported, not removed: the reader decides
+    assert [(i.code, i.severity) for i in issues] == [("REPEATED_IMAGE", "warn")]
+    assert "images 4 and 5" in issues[0].message
+
+
+def test_a_normal_series_has_no_repeats():
+    assert read_series(series_files())[1] == []
