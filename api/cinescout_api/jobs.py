@@ -4,7 +4,7 @@
 - One worker runs analyses one at a time (CPU-bound U-Net).
 - Uploaded files live in a per-job TemporaryDirectory, deleted in the worker's
   finally or when a queued job is evicted/expired (OV12).
-- At most `max_results` finished jobs are kept; anything older than `ttl_s` expires.
+- At most `max_results` finished jobs are kept; a result expires `ttl_s` after it was finished, not after the upload.
 - Any exception ends the job as stage=failed with an Issue; a job never hangs in a running stage.
 """
 from __future__ import annotations
@@ -101,7 +101,7 @@ class JobStore:
         with self.lock:
             for jid in list(self.jobs):
                 j = self.jobs[jid]
-                if now - j.created > self.ttl_s and j.stage in ("done", "failed", "queued"):
+                if now - (j.finished or j.created) > self.ttl_s and j.stage in ("done", "failed", "queued"):
                     j.cleanup()
                     del self.jobs[jid]
             finished = [jid for jid, j in self.jobs.items() if j.stage in ("done", "failed")]
