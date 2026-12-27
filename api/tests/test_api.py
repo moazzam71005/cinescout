@@ -205,3 +205,19 @@ def test_feedback_must_name_an_image_of_the_series(client, tmp_path, answer, ok)
     assert (tmp_path / "feedback.jsonl").exists() is ok
     if not ok:
         assert isinstance(r.json()["detail"], str)  # a sentence the web app can show
+
+
+def test_a_new_build_is_picked_up_without_clearing_the_browser(tmp_path, monkeypatch):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "index-abc.js").write_text("1")
+    (tmp_path / "index.html").write_text("<title>CineScout</title>")
+    monkeypatch.setenv("WEB_DIST", str(tmp_path))
+    monkeypatch.setenv("DEMO_ACCESS_CODE", "")
+    with TestClient(create_app(runner=fake_runner, feedback=FeedbackStore(str(tmp_path), "", ""))) as c:
+        page, asset, gone = c.get("/"), c.get("/assets/index-abc.js"), c.get("/assets/index-old.js")
+        assert page.headers["cache-control"] == "no-cache"
+        assert "immutable" in asset.headers["cache-control"]
+        assert gone.status_code == 404 and gone.headers["cache-control"] == "no-cache"
+        for r in (page, asset, gone, c.get("/api/health")):
+            assert r.headers["x-content-type-options"] == "nosniff"
+            assert r.headers["referrer-policy"] == "no-referrer"

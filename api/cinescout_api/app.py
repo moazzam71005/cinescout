@@ -121,11 +121,19 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
         return await call_next(request)
 
     @app.middleware("http")
-    async def no_store(request: Request, call_next):
-        """Results hold scan images, so no browser or proxy may keep a copy. Added last: it also covers the 401s."""
+    async def headers(request: Request, call_next):
+        """Added last: it also covers the 401s."""
         response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
+        path = request.url.path
+        if path.startswith("/api/"):  # results hold scan images, so no browser or proxy may keep a copy
+            cache = "no-store"
+        elif path.startswith("/assets/") and response.status_code in (200, 304):  # the build puts a hash in these names
+            cache = "public, max-age=31536000, immutable"
+        else:  # the page names the current assets, so an old copy would load an old app
+            cache = "no-cache"
+        response.headers["Cache-Control"] = cache
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
     @app.get("/api/health", response_model=Health)
