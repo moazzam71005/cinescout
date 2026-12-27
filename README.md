@@ -95,12 +95,25 @@ are not clinically confirmed yet. Details: [docs/PROJECT_CONTEXT.md](docs/PROJEC
   default) the Hz values are marked unconfirmed and the result goes by image number. Accuracy has only been measured
   on 13-image scouts.
 - Images are ordered by `InstanceNumber`, never filename (a missing image leaves a gap instead of shifting all labels).
-- PHI is removed in memory before any stage reads the data; uploads live in a per-job temp dir deleted after the job.
+- PHI is removed in memory, nested sequences included, before any stage reads the data; uploads live in a per-job temp dir deleted after the job.
 - Offsets are shown as scanner values, following the expert's sheet (image 1 = +150 Hz, then 25 Hz steps down); the image
   number is always shown too. If `sign_convention` is set back to `UNCONFIRMED`, the UI says so and the verifier
   rejects any sentence telling the user to enter a Hz value.
 - The LLM writes the reasoning only after the image is chosen, so its text cannot change the pick. Each sentence is checked
   against the measurements; sentences that fail are dropped, and the template fills any part left empty.
+
+### Upload checks
+Every message names the problem and what to do about it.
+
+| Upload | Result |
+|---|---|
+| No DICOM images, fewer than 5 images, more than one series, not MR | refused |
+| A .zip that is damaged, has a password or unpacks to more than 200 MB | refused |
+| Image numbers that are absent, unreadable, repeated or do not start near 1 | refused, because the offset is read from them |
+| Images that are blank, damaged, multi-frame, inverted, of different sizes, or with unreadable brightness scaling | refused |
+| The same picture under two image numbers | analysed, with a warning: an offset may not have been acquired |
+| Missing images, extra files, another field strength or protocol, another number of images | analysed, with a warning |
+| Heart muscle not found, or a protocol that differs in two or more ways | analysed, but no image is recommended |
 
 ## Run locally
 

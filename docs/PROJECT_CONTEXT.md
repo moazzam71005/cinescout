@@ -236,6 +236,7 @@ research question (below).
 | D19 | The research repo pins a tagged core version for paper numbers | Reproducible results |
 | D20 | The LLM writes the reasoning, checked sentence by sentence; the template covers whatever fails (replaces "template is primary") | The choice is explained, and the demo still works without the LLM |
 | D21 | Warn on a protocol mismatch, abstain on more than one | Out-of-distribution guard |
+| D22 | The same picture under two image numbers is a warning, not a refusal | The other images are still valid, but one offset was probably not acquired; no false alarm on 26 real scouts |
 
 Full reasoning: `CINESCOUT_MVP_PLAN.md` (research repo), section "Decision ledger".
 
