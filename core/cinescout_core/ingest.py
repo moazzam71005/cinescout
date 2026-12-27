@@ -113,6 +113,33 @@ def _expand(files: Iterable[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
     return out
 
 
+def _number(ds: pydicom.Dataset, keyword: str) -> float | None:
+    """A numeric header value, or None when it is absent, empty or not a finite number."""
+    try:
+        v = getattr(ds, keyword, None)
+        x = float(v) if v is not None else None
+    except (TypeError, ValueError):  # free text, or several values where one is expected
+        return None
+    return x if x is not None and np.isfinite(x) else None
+
+
+def _spacing(ds: pydicom.Dataset) -> list[float]:
+    try:
+        row, col = (float(x) for x in ds.PixelSpacing)
+        return [row, col]
+    except (AttributeError, TypeError, ValueError):
+        return [1.0, 1.0]
+
+
+def _rescale(ds: pydicom.Dataset, keyword: str, default: float) -> float | None:
+    """None when the value is there but cannot be read: guessing it would change every measurement."""
+    try:
+        empty = getattr(ds, keyword, None) is None
+    except (TypeError, ValueError):
+        return None
+    return default if empty else _number(ds, keyword)
+
+
 def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]]:
     """Parse uploaded files. Raises IngestError on blocking problems.
 
@@ -161,12 +188,12 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
 
     # Order by InstanceNumber, never by filename or position (Patient-BVE bug).
     def inst(d):
-        v = getattr(d, "InstanceNumber", None)
+        v = _number(d, "InstanceNumber")
         return int(v) if v is not None else None
 
     if any(inst(d) is None for d in datasets):
         raise IngestError([Issue("NO_INSTANCE_NUMBER", "block",
-                                 "Some images have no InstanceNumber, so their order is unknown.",
+                                 "Some images have no readable InstanceNumber, so their order is unknown.",
                                  "Export the series again from the scanner without renaming.")])
     datasets.sort(key=inst)
     numbers = [inst(d) for d in datasets]
@@ -201,11 +228,13 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
                          "Export the series uncompressed (Explicit VR Little Endian).")
         if arr.ndim == 3:  # multi-frame or RGB: take luminance / first frame
             arr = arr.mean(axis=-1) if arr.shape[-1] in (3, 4) else arr[0]
-        slope = float(getattr(d, "RescaleSlope", 1) or 1)
-        inter = float(getattr(d, "RescaleIntercept", 0) or 0)
+        slope, inter = _rescale(d, "RescaleSlope", 1.0), _rescale(d, "RescaleIntercept", 0.0)
+        if slope is None or inter is None:
+            raise _block("DAMAGED_HEADER", f"The brightness scaling of image {inst(d)} can't be read.",
+                         "Copy or export the series again.")
         if arr.min() == arr.max():
             blank.append(inst(d))
-        images.append(arr * slope + inter)
+        images.append(arr * (slope or 1.0) + inter)
 
     if blank:  # an empty image has no uneven signal, so it would look perfect
         named = "Image " + str(blank[0]) + " is" if len(blank) == 1 else "Images " + ", ".join(map(str, blank)) + " are"
@@ -224,19 +253,19 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
                             f"Image(s) {', '.join(map(str, missing))} are missing from the series.",
                             "Results use the images present; image numbers follow the scanner's numbering."))
 
-    fs = getattr(first, "MagneticFieldStrength", None)
-    if fs is not None and abs(float(fs) - 3.0) > 0.2:
+    fs = _number(first, "MagneticFieldStrength")
+    if fs is not None and abs(fs - 3.0) > 0.2:
         issues.append(Issue("FIELD_STRENGTH", "warn",
-                            f"Field strength is {float(fs):g} T; CineScout was developed on 3 T.",
+                            f"Field strength is {fs:g} T; CineScout was developed on 3 T.",
                             "Treat the recommendation with extra care."))
 
     meta = {
         "sequence": str(getattr(first, "SequenceName", "") or ""),
-        "flip_angle": float(getattr(first, "FlipAngle", 0) or 0),
+        "flip_angle": _number(first, "FlipAngle") or 0.0,
         "rows": int(getattr(first, "Rows", images[0].shape[0])),
         "columns": int(getattr(first, "Columns", images[0].shape[1])),
-        "field_strength": float(fs) if fs is not None else None,
-        "pixel_spacing": [float(x) for x in (getattr(first, "PixelSpacing", None) or [1.0, 1.0])],
+        "field_strength": fs,
+        "pixel_spacing": _spacing(first),
         "n_images": len(images),
         "min_instance": min(numbers),
         "max_instance": max(numbers),

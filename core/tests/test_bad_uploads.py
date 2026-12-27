@@ -5,6 +5,8 @@ import zipfile
 import numpy as np
 import pydicom
 import pytest
+from pydicom.dataelem import RawDataElement
+from pydicom.tag import Tag
 
 from cinescout_core import ingest
 from cinescout_core.ingest import IngestError, read_series
@@ -131,3 +133,29 @@ def test_zip_that_unpacks_to_too_much_is_refused_before_unpacking(monkeypatch):
     monkeypatch.setattr(ingest, "MAX_UNZIPPED", 5_000_000)
     monkeypatch.setattr(zipfile.ZipFile, "read", lambda *a, **k: pytest.fail("the .zip was unpacked"))
     assert code_of([("scout.zip", zipped([("big.bin", b"\0" * 6_000_000)]))])[0] == "ZIP_TOO_LARGE"
+
+
+def with_text(keyword, vr, text):
+    """The phantom series with a header value written as raw text, as a broken export would."""
+    def change(ds, i):
+        tag, value = Tag(keyword), text.encode() + b" " * (len(text) % 2)
+        ds._dict[tag] = RawDataElement(tag, vr, len(value), value, 0, False, True)
+    return edited(change)
+
+
+@pytest.mark.parametrize("keyword,text", [("FlipAngle", "n/a"), ("MagneticFieldStrength", "3T"),
+                                          ("MagneticFieldStrength", "3\\3"), ("PixelSpacing", "1")])
+def test_unreadable_protocol_values_do_not_stop_the_analysis(keyword, text):
+    series, _ = read_series(with_text(keyword, "DS", text))
+    assert len(series.images) == 13 and np.isfinite(series.images[0]).all()
+
+
+@pytest.mark.parametrize("keyword", ["RescaleSlope", "RescaleIntercept"])
+@pytest.mark.parametrize("text", ["x", "nan", "inf"])
+def test_unreadable_scaling_is_refused(keyword, text):  # nan used to give an analysed series without any signal
+    code, message = code_of(with_text(keyword, "DS", text))
+    assert code == "DAMAGED_HEADER" and "image 1" in message
+
+
+def test_unreadable_image_number_is_refused():
+    assert code_of(with_text("InstanceNumber", "IS", "abc"))[0] == "NO_INSTANCE_NUMBER"
