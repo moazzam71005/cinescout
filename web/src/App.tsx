@@ -6,6 +6,7 @@ import { Analysing } from './components/Analysing'
 import { Result } from './components/Result'
 import { Landing } from './components/Landing'
 import { SignIn } from './components/SignIn'
+import { storage } from './lib/storage'
 
 type View =
   | { kind: 'upload' }
@@ -26,13 +27,13 @@ export default function App() {
   const [files, setFiles] = useState<File[]>([])
   const [problem, setProblem] = useState<{ issues?: Issue[]; message?: string; retry?: boolean }>()
   const [submitting, setSubmitting] = useState(false)
-  const [neuralChoice, setNeuralChoice] = useState(() => localStorage.getItem(NEURAL_KEY)) // null = server default
+  const [neuralChoice, setNeuralChoice] = useState(() => storage.get(NEURAL_KEY)) // null = server default
   const poll = useRef<number | undefined>(undefined)
   const active = useRef<object | undefined>(undefined) // the run the screen is waiting for; replies to any other are ignored
   const live = useRef<HTMLDivElement>(null)
   const needCode = health?.access_code_required ?? true
   const neural = health?.neural_available ? (neuralChoice ? neuralChoice === 'on' : health.neural_default) : undefined
-  const setNeural = (on: boolean) => { const v = on ? 'on' : 'off'; localStorage.setItem(NEURAL_KEY, v); setNeuralChoice(v) }
+  const setNeural = (on: boolean) => { const v = on ? 'on' : 'off'; storage.set(NEURAL_KEY, v); setNeuralChoice(v) }
 
   useEffect(() => {
     const on = () => setPage(pageFromHash())

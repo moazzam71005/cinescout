@@ -1,4 +1,5 @@
 // Thin API client over the server-owned contract (types generated from OpenAPI, D7).
+import { storage } from '../lib/storage'
 import type { components } from './schema'
 
 export type Schemas = components['schemas']
@@ -14,9 +15,9 @@ export type Segmentation = Schemas['SegmentationOut']
 
 const CODE_KEY = 'cinescout.accessCode'
 export const accessCode = {
-  get: () => localStorage.getItem(CODE_KEY) ?? '',
-  set: (v: string) => localStorage.setItem(CODE_KEY, v),
-  clear: () => localStorage.removeItem(CODE_KEY),
+  get: () => storage.get(CODE_KEY) ?? '',
+  set: (v: string) => storage.set(CODE_KEY, v),
+  clear: () => storage.remove(CODE_KEY),
 }
 
 export class ApiError extends Error {
