@@ -19,6 +19,10 @@ export function standing(row: ImageRow, r: AnalysisResult): Standing {
   return !sel.abstain && sel.window.includes(row.image_no) ? 'Acceptable' : ''
 }
 
+/** Warnings that can change how far the result is trusted. */
+export const cautions = (issues: AnalysisResult['issues']) =>
+  issues.filter((i) => i.severity === 'warn' && i.code !== 'SKIPPED_FILES' && i.code !== 'NEURAL_UNAVAILABLE')
+
 /** A report sentence as shown to the reader: no fact codes, and a real minus before Hz values. */
 export const stripCitations = (s: string) => tidyHz(s.replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, ''))
 

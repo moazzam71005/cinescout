@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { CircleHalf, Question, WarningCircle } from '@phosphor-icons/react'
+import { CircleHalf, Question, Warning, WarningCircle } from '@phosphor-icons/react'
 import type { AnalysisResult } from '../api/client'
 import { altFor, fmtHz, num3, pct } from '../lib/format'
+import { cautions } from '../lib/report'
 import { Filmstrip } from './Filmstrip'
 import { Layered } from './Layered'
 import { Sheet } from './Sheet'
@@ -13,6 +14,20 @@ import { Feedback } from './Feedback'
 import { Compare } from './Compare'
 import { Curve } from './Curve'
 import { Walkthrough } from './Walkthrough'
+
+/** Upload warnings, where they are seen before the answer is used. Skipped files need no action, so they stay under Checks. */
+function Cautions({ issues }: { issues: AnalysisResult['issues'] }) {
+  const list = cautions(issues)
+  if (!list.length) return null
+  return (
+    <div className="alert warn" role="note" aria-label="Check before you use this result">
+      <Warning size={20} weight="fill" aria-hidden="true" />
+      <div>
+        {list.map((i) => <div key={i.code}><b>{i.message}</b><span className="callout muted">{i.fix}</span></div>)}
+      </div>
+    </div>
+  )
+}
 
 export function Result({ id, result }: { id: string; result: AnalysisResult }) {
   const sel = result.selection
@@ -93,6 +108,8 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
                     onDone={() => { setPicking(false) }} />
         </div>
       </div>
+
+      <Cautions issues={result.issues} />
 
       {result.advice && result.advice.level !== 'none' && <ScannerAdvice advice={result.advice} />}
 

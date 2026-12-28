@@ -1,0 +1,23 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import fixture from '../../e2e/fixture-result.json'
+import type { AnalysisResult } from '../api/client'
+import { Result } from './Result'
+
+afterEach(cleanup)
+const base = (fixture as unknown as { result: AnalysisResult }).result
+const issue = (code: string, message: string) => ({ code, severity: 'warn' as const, message, fix: `Fix for ${code}.` })
+const show = (issues: AnalysisResult['issues']) => render(<Result id="j" result={{ ...base, issues }} />)
+
+describe('warnings on the result', () => {
+  it('shows a repeated picture next to the answer, with what to do', () => {
+    show([issue('REPEATED_IMAGE', 'The same picture is stored more than once: images 4 and 5.')])
+    const note = screen.getByRole('note', { name: 'Check before you use this result' })
+    expect(within(note).getByText(/images 4 and 5/)).toBeTruthy()
+    expect(within(note).getByText('Fix for REPEATED_IMAGE.')).toBeTruthy()
+  })
+  it('stays quiet when there is nothing to act on', () => {
+    show([issue('SKIPPED_FILES', '1 non-image file(s) were skipped.')])
+    expect(screen.queryByRole('note', { name: 'Check before you use this result' })).toBeNull()
+  })
+})
