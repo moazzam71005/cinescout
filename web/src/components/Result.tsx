@@ -105,6 +105,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
           )}
           <Feedback id={id} recommended={recommended} picking={picking} picked={picked}
                     onPickMode={() => { setPicking(true); setPicked(null) }}
+                    onCancel={() => { setPicking(false); setPicked(null) }}
                     onDone={() => { setPicking(false) }} />
         </div>
       </div>
