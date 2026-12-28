@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { AnalysisResult } from '../api/client'
 import { fmtHz, num3, pct } from '../lib/format'
-import { howChosen, limitOf, REASONING, standing, stripCitations } from '../lib/report'
+import { cautions, howChosen, limitOf, REASONING, standing, stripCitations } from '../lib/report'
 import { VOTER, toolsOf } from '../lib/markers'
 import { Curve } from './Curve'
 import { Wordmark } from './Wordmark'
@@ -80,6 +80,13 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
           )}
         </div>
       </section>
+
+      {cautions(result.issues).length > 0 && (
+        <section className="pr-keep">
+          <h2>Check before you use this result</h2>
+          <ul>{cautions(result.issues).map((i) => <li key={i.code}><b>{i.message}</b> {i.fix}</li>)}</ul>
+        </section>
+      )}
 
       {steps.length > 0 && (
         <section>

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import fixture from '../../e2e/fixture-result.json'
 import type { AnalysisResult } from '../api/client'
@@ -19,5 +19,13 @@ describe('warnings on the result', () => {
   it('stays quiet when there is nothing to act on', () => {
     show([issue('SKIPPED_FILES', '1 non-image file(s) were skipped.')])
     expect(screen.queryByRole('note', { name: 'Check before you use this result' })).toBeNull()
+  })
+  it('prints them too', () => {
+    show([issue('MISSING_IMAGES', 'Image(s) 1 are missing from the series.')])
+    act(() => { window.dispatchEvent(new Event('beforeprint')) })
+    const doc = document.querySelector('article.pr') as HTMLElement
+    expect(within(doc).getByRole('heading', { name: 'Check before you use this result' })).toBeTruthy()
+    expect(within(doc).getByText('Image(s) 1 are missing from the series.')).toBeTruthy()
+    act(() => { window.dispatchEvent(new Event('afterprint')) })
   })
 })
