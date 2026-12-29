@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import fixture from '../e2e/fixture-result.json'
 import App from './App'
 
 const health = {
@@ -65,5 +66,22 @@ describe('when the server is away', () => {
     server['/api/analyses/j'] = { body: { ...waiting, queue_position: 1 } }
     await settle(2000)
     expect(screen.getByText(/position 1/)).toBeTruthy()
+  })
+})
+
+describe('browser tab', () => {
+  it('says when the analysis is running and when it is done, without naming the image', async () => {
+    server['/api/analyses'] = { status: 202, body: { id: 'j' } }
+    server['/api/analyses/j'] = { body: { id: 'j', stage: 'queued', stage_label: 'Queued', stages: [], queue_position: 1, issues: [], result: null } }
+    const { container } = render(<App />)
+    await settle()
+    expect(document.title).toBe('CineScout')
+    await upload(container)
+    expect(document.title).toBe('Analysing… · CineScout')
+    server['/api/analyses/j'] = { body: fixture }
+    await settle(2000)
+    expect(document.title).toBe('Result ready · CineScout')
+    fireEvent.click(screen.getByRole('button', { name: /New analysis/ }))
+    expect(document.title).toBe('CineScout')
   })
 })

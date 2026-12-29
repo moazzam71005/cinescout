@@ -115,6 +115,11 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => { window.scrollTo({ top: 0 }) }, [view.kind, page])
+  // An analysis takes a while, so the browser tab says when it is done. It never shows the image number or the series.
+  useEffect(() => {
+    const state = page !== 'app' ? '' : view.kind === 'run' ? (view.lost ? 'Upload again' : 'Analysing…') : view.kind === 'result' ? 'Result ready' : ''
+    document.title = state ? `${state} · CineScout` : 'CineScout'
+  }, [page, view])
 
   const analyse = async () => {
     setProblem(undefined)
