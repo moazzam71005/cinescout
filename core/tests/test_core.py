@@ -499,3 +499,28 @@ def test_muscle_without_signal_scores_worst_not_best():
     rows, _ = measure([good, dark], mask, [1, 2], [0.0, 25.0])
     assert rows[1].homogeneity == 0.0 and rows[1].banded_fraction == 1.0 and rows[1].trough_depth == 1.0
     assert rows[0].homogeneity > 0.9
+
+
+# ------------------------------------------------------------------ verifier: signs, lists and ranges
+_LISTED = {"F1": Fact("F1", "window", "", [7, 9], "", [7, 9]), "F2": Fact("F2", "offset", "", -25.0, "Hz", [8]),
+           "F3": Fact("F3", "count", "", 12, "", [7, 8])}
+
+
+@pytest.mark.parametrize("sentence, ok", [
+    ("Image 8 is at -25 Hz [F2].", True), ("Image 8 is at −25 Hz [F2].", True), ("Images are 25 Hz apart [F2].", True),
+    ("Image 8 is at +25 Hz [F2].", False),
+])
+def test_an_offset_with_the_wrong_sign_is_refused(sentence, ok):
+    assert (check_sentence(sentence, _LISTED, set(range(1, 14)), True) is None) is ok
+
+
+@pytest.mark.parametrize("sentence", [  # 12 is a value of F3, so it used to pass as a number
+    "Images 7, 8, and 12 are even [F3].", "Images 7 or 12 are even [F3].", "Images 7 through 12 are even [F3].",
+])
+def test_every_way_of_listing_images_is_checked(sentence):
+    assert "image" in check_sentence(sentence, _LISTED, set(range(1, 14)), True)
+
+
+def test_a_range_also_speaks_for_the_images_inside_it():
+    assert check_sentence("Images 7 to 9 are even [F1].", _LISTED, set(range(1, 14)), True) == "image 8 is not in the cited facts"
+    assert check_sentence("Images 7 to 9 are even [F1].", _LISTED, {7, 9}, True) is None  # 8 was never uploaded

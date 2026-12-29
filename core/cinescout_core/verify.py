@@ -3,7 +3,7 @@
 A sentence passes only if:
   1. it cites at least one existing fact ID;
   2. every number in it matches a value of a cited fact (raw, x100 for %, rounded);
-  3. every "image N" exists in the series and belongs to a cited fact;
+  3. every "image N", also inside a list or a range, exists in the series and belongs to a cited fact;
   4. comparatives (lowest/highest/best/worst/most/least/only/all/every) cite a ranking fact;
   5. it avoids forbidden topics (diagnosis, motion over time, safety claims);
   6. while the Hz values are unconfirmed, it gives no instruction to set a Hz value.
@@ -17,7 +17,10 @@ from .explain import Fact
 
 CITE = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
 NUM = re.compile(r"(?<![A-Za-z])[-+−]?\d+(?:\.\d+)?")
-IMAGE_REF = re.compile(r"\bimages?\s+(\d+)(?:\s*(?:,|and|to|–|-)\s*(\d+))*", re.I)
+_RANGE = r"(?:to|through|–|-)"
+IMAGE_REF = re.compile(rf"\bimages?\s+\d+(?:\s*(?:,\s*(?:and|or)\b|,|and\b|or\b|{_RANGE})\s*\d+)*", re.I)
+IMAGE_RANGE = re.compile(rf"(\d+)\s*{_RANGE}\s*(\d+)", re.I)
+SIGNED_HZ = re.compile(r"(?<![\w.])([-+−])(\d+(?:\.\d+)?)\s*hz\b", re.I)
 COMPARATIVE = re.compile(r"\b(lowest|highest|best|worst|most|least|only|all|every|strongest|weakest|minimum|maximum)\b", re.I)
 RANK_KINDS = {"rank_homogeneity", "worst_banding", "pick", "window", "count", "abstain", "vote", "tool", "decision",
               "rank_candidates_homogeneity", "rank_candidates_banding", "rule", "rank_banding", "ruled_out",
@@ -104,6 +107,10 @@ def check_sentence(s: str, by_id: dict[str, Fact], images: set[int], sign_confir
                 return f"image {g} does not exist"
             if int(g) not in about:
                 return f"image {g} is not in the cited facts"
+        for lo, hi in IMAGE_RANGE.findall(m.group(0)):  # "images 5 to 9" also speaks for 6, 7 and 8
+            for i in range(int(lo) + 1, int(hi)):
+                if i in images and i not in about:
+                    return f"image {i} is not in the cited facts"
     allowed: set[float] = set()
     for f in cited:
         allowed |= _numbers_of(f)
@@ -112,6 +119,10 @@ def check_sentence(s: str, by_id: dict[str, Fact], images: set[int], sign_confir
         x = float(tok.replace("−", "-").replace("+", ""))
         if not _matches(x, allowed) and not _matches(-x, allowed):
             return f"number {tok} not supported by cited facts"
+    for sign, digits in SIGNED_HZ.findall(body):  # the wrong sign is another image, on the other side of 0 Hz
+        x = float(digits) if sign == "+" else -float(digits)
+        if x and x not in allowed:
+            return f"{sign}{digits} Hz has the wrong sign for the cited facts"
     if COMPARATIVE.search(body) and not any(f.kind in RANK_KINDS for f in cited):
         return f"comparative '{COMPARATIVE.search(body).group(0)}' without a ranking fact"
     return None
