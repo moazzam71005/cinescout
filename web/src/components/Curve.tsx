@@ -14,6 +14,7 @@ export function Curve({ result, highlight }: { result: AnalysisResult; highlight
   const d = rows.map((r, i) => `${i ? 'L' : 'M'}${x(r.image_no).toFixed(1)},${y(r.homogeneity!).toFixed(1)}`).join(' ')
   const win = sel.abstain ? [] : sel.window
   const best = rows.find((r) => !sel.abstain && r.image_no === sel.image_no)
+  const top = rows.reduce((a, r) => (r.homogeneity! > a.homogeneity! ? r : a)) // not always the pick: banding can rule it out
 
   return (
     <figure className="curve">
@@ -22,7 +23,7 @@ export function Curve({ result, highlight }: { result: AnalysisResult; highlight
         <span className="mono">{lo.toFixed(2)} – {hi.toFixed(2)}</span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H + 16}`} role="img"
-           aria-label={`Homogeneity per image, highest at image ${best?.image_no ?? 'none'}. Exact values are in the Measurements tab.`}>
+           aria-label={`Homogeneity per image, highest at image ${top.image_no}.${best ? ` Recommended: image ${best.image_no}.` : ''} Exact values are in the Measurements tab.`}>
         {win.length > 0 && (
           <rect x={x(win[0]) - 6} y={0} width={x(win[win.length - 1]) - x(win[0]) + 12} height={H} rx={6} className="c-window" />
         )}
@@ -33,7 +34,7 @@ export function Curve({ result, highlight }: { result: AnalysisResult; highlight
                   className={highlight.includes(r.image_no) ? 'c-hl' : 'c-pt'} />
         ))}
         {best && <circle cx={x(best.image_no)} cy={y(best.homogeneity!)} r={5} className="c-best" />}
-        {[1, Math.ceil(maxNo / 2), maxNo].map((n) => (
+        {[...new Set([1, Math.ceil(maxNo / 2), maxNo])].map((n) => (
           <text key={n} x={x(n)} y={H + 13} className="c-axis">{n}</text>
         ))}
       </svg>
