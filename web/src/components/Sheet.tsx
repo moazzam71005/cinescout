@@ -20,8 +20,6 @@ export function Sheet({ rows, index, recommended, onIndex }: Props) {
 
   useEffect(() => {
     if (index == null) return
-    opener.current = (opener.current ?? document.activeElement) as HTMLElement
-    closeBtn.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onIndex(null)
       if (e.key === 'ArrowRight' && pos < rows.length - 1) onIndex(rows[pos + 1].image_no)
@@ -37,9 +35,22 @@ export function Sheet({ rows, index, recommended, onIndex }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [index, pos, rows, onIndex])
 
+  // Focus moves in once and back out once. Stepping between images must leave it on the arrow that was pressed.
+  const isOpen = row != null
   useEffect(() => {
-    if (index == null && opener.current) { opener.current.focus(); opener.current = null }
-  }, [index])
+    if (isOpen) {
+      opener.current = document.activeElement as HTMLElement
+      closeBtn.current?.focus()
+    } else if (opener.current) {
+      opener.current.focus()
+      opener.current = null
+    }
+  }, [isOpen])
+
+  // At either end the arrow is switched off, which would drop the focus out of the dialog.
+  useEffect(() => {
+    if (isOpen && !ref.current?.contains(document.activeElement)) closeBtn.current?.focus()
+  }, [isOpen, index])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const h = ref.current?.offsetHeight ?? 500
