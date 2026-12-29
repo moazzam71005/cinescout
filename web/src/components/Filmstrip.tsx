@@ -29,6 +29,7 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
     const i = items.indexOf(document.activeElement as HTMLButtonElement)
     if (e.key === 'ArrowRight' && i < items.length - 1) { items[i + 1].focus(); e.preventDefault() }
     if (e.key === 'ArrowLeft' && i > 0) { items[i - 1].focus(); e.preventDefault() }
+    if (e.key === 'Home' || e.key === 'End') { items[e.key === 'Home' ? 0 : items.length - 1]?.focus(); e.preventDefault() }
   }
 
   return (

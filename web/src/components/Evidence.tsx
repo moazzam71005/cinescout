@@ -43,8 +43,12 @@ export function Evidence({ result, highlight, onOpen }: { result: AnalysisResult
                   tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)}
                   onKeyDown={(e) => {
                     const i = TABS.indexOf(t)
-                    if (e.key === 'ArrowRight') { const n = TABS[(i + 1) % TABS.length]; setTab(n); document.getElementById(`tab-${n}`)?.focus() }
-                    if (e.key === 'ArrowLeft') { const n = TABS[(i + TABS.length - 1) % TABS.length]; setTab(n); document.getElementById(`tab-${n}`)?.focus() }
+                    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key]
+                    if (to == null) return
+                    e.preventDefault() // Home and End would scroll the page
+                    const n = TABS[(to + TABS.length) % TABS.length]
+                    setTab(n)
+                    document.getElementById(`tab-${n}`)?.focus()
                   }}>
             {labels[t]}
           </button>
