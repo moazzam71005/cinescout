@@ -14,6 +14,11 @@ export function SignIn({ onDone, onBack, notice }: Props) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!code.trim()) { setState('error'); setMsg('Enter the access code.'); return }
+    if (/[^\x20-\xff]/.test(code.trim())) { // the browser refuses to send these, which would look like a lost connection
+      setState('error')
+      setMsg("The code holds a character that can't be part of an access code, such as a curly quotation mark.")
+      return
+    }
     setState('checking')
     accessCode.set(code.trim())
     try {
