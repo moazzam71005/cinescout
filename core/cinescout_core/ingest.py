@@ -41,6 +41,10 @@ PHI_KEYWORDS: tuple[str, ...] = (
     "SourceImageSequence", "StationName", "StudyDate", "StudyDescription", "StudyID",
     "StudyTime", "PatientState", "PregnancyStatus", "SmokingStatus",
     "MedicalAlerts", "ResponsiblePerson", "ResponsibleOrganization",
+    # free text and contact details that are not person names by type
+    "ImageComments", "PatientInstitutionResidence", "PersonAddress", "PersonTelephoneNumbers",
+    "ReferringPhysicianAddress", "ReferringPhysicianTelephoneNumbers", "RequestedProcedureDescription",
+    "RequestedProcedureID",
 )
 
 MAX_UNZIPPED = 200 * 1024 * 1024   # bytes; a scout is about 2 MB
@@ -77,7 +81,8 @@ class IngestError(Exception):
 
 
 def deidentify(ds: pydicom.Dataset) -> pydicom.Dataset:
-    """Remove PS3.15 basic-profile PHI attributes and all private tags, in place, inside nested sequences too."""
+    """Remove PS3.15 basic-profile PHI attributes, every person name and all private tags, in place, inside nested
+    sequences too."""
     for kw in PHI_KEYWORDS:
         if kw in ds:
             delattr(ds, kw)
@@ -85,7 +90,9 @@ def deidentify(ds: pydicom.Dataset) -> pydicom.Dataset:
         vr = ds.get_item(tag).VR
         if vr is None and not tag.is_private and dictionary_has_tag(tag):  # implicit VR files do not name the type
             vr = dictionary_VR(tag)
-        if vr == "SQ":
+        if vr == "PN":  # any person, also in fields the list does not know
+            del ds[tag]
+        elif vr == "SQ":
             for item in ds[tag].value:
                 deidentify(item)
     ds.remove_private_tags()

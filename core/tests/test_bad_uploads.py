@@ -190,3 +190,21 @@ def test_patient_details_inside_sequences_are_removed_too(implicit_vr):
     clean = str(ingest.deidentify(pydicom.dcmread(buf, force=True)))
     assert "Doe" not in clean and "MRN" not in clean
     assert "kept" in clean and "Flip Angle" in clean
+
+
+@pytest.mark.parametrize("implicit", [False, True])
+def test_every_person_name_is_removed_also_from_fields_the_list_does_not_name(implicit):
+    ds = pydicom.dcmread(io.BytesIO(series_files()[0][1]))
+    ds.ContentCreatorName = ds.ScheduledPerformingPhysicianName = "Doe^Jane"
+    ds.ImageComments = ds.ReferringPhysicianAddress = "Jane Doe"
+    item = pydicom.Dataset()
+    item.PersonName = "Doe^Jane"
+    item.PersonAddress = "Jane Doe"
+    ds.add_new(Tag("ContentSequence"), "SQ", [item])
+    buf = io.BytesIO()
+    if implicit:
+        ds.file_meta.TransferSyntaxUID = pydicom.uid.ImplicitVRLittleEndian
+    ds.save_as(buf)
+    clean = ingest.deidentify(pydicom.dcmread(io.BytesIO(buf.getvalue())))
+    assert "Doe" not in str(clean) and "Jane" not in str(clean)
+    assert clean.InstanceNumber == 1 and clean.pixel_array.any()
