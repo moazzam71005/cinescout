@@ -17,7 +17,8 @@ export function Filmstrip({ rows, result, highlight, picking, picked, onOpen, on
   const sel = result.selection
   const maxNo = Math.max(...rows.map((r) => r.image_no))
   const byNo = new Map(rows.map((r) => [r.image_no, r]))
-  const slots = Array.from({ length: maxNo }, (_, i) => i + 1)
+  const firstNo = Math.min(1, ...rows.map((r) => r.image_no)) // some exports number from 0
+  const slots = Array.from({ length: maxNo - firstNo + 1 }, (_, i) => firstNo + i)
   const limit = limitOf(result)
   const maxBand = Math.max(0.01, limit ?? 0, ...rows.map((r) => r.banded_fraction ?? 0))
   const BAR = 44

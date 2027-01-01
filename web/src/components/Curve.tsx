@@ -5,9 +5,10 @@ export function Curve({ result, highlight }: { result: AnalysisResult; highlight
   const sel = result.selection
   const rows = result.images.filter((r) => r.homogeneity != null)
   const maxNo = Math.max(...result.images.map((r) => r.image_no))
+  const firstNo = Math.min(1, ...result.images.map((r) => r.image_no)) // some exports number from 0
   if (rows.length < 2) return null
   const W = 320, H = 96, P = 6
-  const x = (n: number) => P + ((n - 1) / Math.max(1, maxNo - 1)) * (W - 2 * P)
+  const x = (n: number) => P + ((n - firstNo) / Math.max(1, maxNo - firstNo)) * (W - 2 * P)
   const lo = Math.min(...rows.map((r) => r.homogeneity!)), hi = Math.max(...rows.map((r) => r.homogeneity!))
   const span = Math.max(0.05, hi - lo)
   const y = (h: number) => P + (1 - (h - lo) / span) * (H - 2 * P)
@@ -34,7 +35,7 @@ export function Curve({ result, highlight }: { result: AnalysisResult; highlight
                   className={highlight.includes(r.image_no) ? 'c-hl' : 'c-pt'} />
         ))}
         {best && <circle cx={x(best.image_no)} cy={y(best.homogeneity!)} r={5} className="c-best" />}
-        {[...new Set([1, Math.ceil(maxNo / 2), maxNo])].map((n) => (
+        {[...new Set([firstNo, Math.ceil(maxNo / 2), maxNo])].map((n) => (
           <text key={n} x={x(n)} y={H + 13} className="c-axis">{n}</text>
         ))}
       </svg>
