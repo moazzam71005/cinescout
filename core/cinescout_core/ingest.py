@@ -49,6 +49,7 @@ PHI_KEYWORDS: tuple[str, ...] = (
 
 MAX_UNZIPPED = 200 * 1024 * 1024   # bytes; a scout is about 2 MB
 MAX_ZIP_ENTRIES = 2000
+MAX_IMAGES = 100                   # a scout has 13; every image is segmented, and other readers wait meanwhile
 
 KEEP_FOR_ANALYSIS = (
     "Modality", "MagneticFieldStrength", "SequenceName", "FlipAngle", "Rows", "Columns",
@@ -208,6 +209,10 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
         raise IngestError([Issue("TOO_FEW", "block",
                                  f"Only {len(datasets)} image(s) were found; at least 5 are needed.",
                                  "Upload the complete frequency-scout series.")])
+
+    if len(datasets) > MAX_IMAGES:
+        raise _block("TOO_MANY", f"{len(datasets)} images were found; a frequency scout has about 13.",
+                     "Upload only the frequency-scout series.")
 
     # Order by InstanceNumber, never by filename or position (Patient-BVE bug).
     def inst(d):

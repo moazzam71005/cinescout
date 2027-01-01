@@ -208,3 +208,12 @@ def test_every_person_name_is_removed_also_from_fields_the_list_does_not_name(im
     clean = ingest.deidentify(pydicom.dcmread(io.BytesIO(buf.getvalue())))
     assert "Doe" not in str(clean) and "Jane" not in str(clean)
     assert clean.InstanceNumber == 1 and clean.pixel_array.any()
+
+
+def test_a_zip_with_a_whole_cine_is_refused_before_any_image_is_analysed(monkeypatch):
+    """The limit on the number of files does not see inside a .zip, so one upload could block the server for everyone."""
+    monkeypatch.setattr(ingest, "MAX_IMAGES", 12)
+    with pytest.raises(AnalysisFailed) as e:
+        analyse([("cine.zip", zipped(series_files()))], segmenter=None, use_llm=False)
+    assert e.value.issues[0].code == "TOO_MANY" and "13 images" in e.value.issues[0].message
+    assert len(read_series([("scout.zip", zipped(series_files(n=12)))])[0].images) == 12
