@@ -161,14 +161,10 @@ def create_app(runner=None, feedback: FeedbackStore | None = None, preload_model
         if len(files) > MAX_FILES:
             raise HTTPException(413, f"Too many files ({len(files)}). The limit is {MAX_FILES}; "
                                      "upload only the frequency-scout folder.")
-        data, total = [], 0
-        for f in files:
-            b = await f.read()
-            total += len(b)
-            if total > MAX_BYTES:
-                raise HTTPException(413, f"The upload is larger than {MAX_BYTES // (1024 * 1024)} MB. "
-                                         "Upload only the frequency-scout series.")
-            data.append((f.filename or "file", b))
+        if sum(f.size or 0 for f in files) > MAX_BYTES:  # before reading: the files are still on disk, not in memory
+            raise HTTPException(413, f"The upload is larger than {MAX_BYTES // (1024 * 1024)} MB. "
+                                     "Upload only the frequency-scout series.")
+        data = [(f.filename or "file", await f.read()) for f in files]
         try:
             job = store.submit(data, **({} if neural is None else {"neural": neural}))
         except QueueFull:

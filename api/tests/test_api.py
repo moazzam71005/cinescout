@@ -233,3 +233,16 @@ def test_health_states_the_limits_the_server_enforces(tmp_path, monkeypatch):
         assert upload(c, [(f"f{i}", b"x") for i in range(7)]).status_code == 413
         big = upload(c, [("a", b"x" * (600 * 1024)), ("b", b"x" * (600 * 1024))])
         assert big.status_code == 413 and "larger than 1 MB" in big.json()["detail"]
+
+
+def test_an_upload_that_is_too_large_is_refused_before_it_is_read(client, monkeypatch):
+    from starlette.datastructures import UploadFile
+    read, original = [], UploadFile.read
+
+    async def counted(self, size=-1):
+        read.append(self.filename)
+        return await original(self, size)
+    monkeypatch.setattr(UploadFile, "read", counted)
+    monkeypatch.setattr("cinescout_api.app.MAX_BYTES", 1000)
+    assert upload(client, [("a", b"x" * 600), ("b", b"x" * 401)]).status_code == 413 and read == []
+    assert upload(client, [("a", b"x" * 600), ("b", b"x" * 400)]).status_code == 202 and read == ["a", "b"]
