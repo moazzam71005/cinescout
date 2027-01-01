@@ -55,7 +55,7 @@ export function Feedback({ id, recommended, picking, picked, onPickMode, onCance
       {recommended != null && (
         <button className="btn btn-primary" disabled={state === 'sending'} onClick={() => send(true)}>Agree</button>
       )}
-      <button className="btn btn-plain" onClick={onPickMode}>{recommended != null ? 'Choose another' : 'Choose an image'}</button>
+      <button className="btn btn-plain" disabled={state === 'sending'} onClick={() => { setState('idle'); onPickMode() }}>{recommended != null ? 'Choose another' : 'Choose an image'}</button>
       {state === 'error' && <p className="caption" role="alert" style={{ color: 'var(--block)' }}>{err}</p>}
     </div>
   )

@@ -49,4 +49,21 @@ describe('feedback', () => {
     click('Agree')
     expect(await screen.findByText(/saved/)).toBeTruthy()
   })
+
+  it('does not carry an old error over to choosing another image', async () => {
+    save.mockRejectedValueOnce(new Error('No connection.'))
+    const { rerender } = render(<Feedback {...props} />)
+    click('Agree')
+    await screen.findByRole('alert')
+    click('Choose another')
+    rerender(<Feedback {...props} picking />)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('cannot switch to another image while the agreement is being saved', () => {
+    save.mockReturnValueOnce(new Promise(() => {}))
+    render(<Feedback {...props} />)
+    click('Agree')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Choose another' }).disabled).toBe(true)
+  })
 })
