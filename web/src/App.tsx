@@ -115,6 +115,13 @@ export default function App() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  // A file dropped beside the drop area would make the browser open it and leave the page, losing the result.
+  useEffect(() => {
+    const stay = (e: DragEvent) => e.preventDefault()
+    window.addEventListener('dragover', stay)
+    window.addEventListener('drop', stay)
+    return () => { window.removeEventListener('dragover', stay); window.removeEventListener('drop', stay) }
+  }, [])
   useEffect(() => { window.scrollTo({ top: 0 }) }, [view.kind, page])
   // An analysis takes a while, so the browser tab says when it is done. It never shows the image number or the series.
   useEffect(() => {

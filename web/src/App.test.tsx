@@ -120,3 +120,12 @@ describe('what is uploaded', () => {
     expect(body.getAll('files').map((f) => (f as File).name)).toEqual(['a.dcm', 'b.dcm'])
   })
 })
+
+describe('a file dropped beside the drop area', () => {
+  it('does not make the browser leave the page, also not from a result', async () => {
+    await finished()
+    expect(fireEvent.dragOver(document.body)).toBe(false) // false = the browser's own reaction is stopped
+    expect(fireEvent.drop(document.body)).toBe(false)
+    expect(screen.getByRole('heading', { name: 'Image 8' })).toBeTruthy()
+  })
+})
