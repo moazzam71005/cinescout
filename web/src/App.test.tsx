@@ -85,3 +85,23 @@ describe('browser tab', () => {
     expect(document.title).toBe('CineScout')
   })
 })
+
+const finished = async () => {
+  server['/api/analyses'] = { status: 202, body: { id: 'j' } }
+  server['/api/analyses/j'] = { body: fixture }
+  const view = render(<App />)
+  await settle()
+  await upload(view.container)
+  await settle(2000)
+  return view
+}
+
+describe('printing', () => {
+  it('gives the browser tab its own title back', async () => {
+    await finished()
+    act(() => { window.dispatchEvent(new Event('beforeprint')) })
+    expect(document.title).toMatch(/^CineScout report/)
+    act(() => { window.dispatchEvent(new Event('afterprint')) })
+    expect(document.title).toBe('Result ready · CineScout')
+  })
+})

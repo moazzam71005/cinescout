@@ -12,8 +12,9 @@ import './print.css'
 export function PrintReport({ result }: { result: AnalysisResult }) {
   const [at, setAt] = useState<Date>()
   useEffect(() => {
-    const title = document.title
+    let title = document.title
     const before = () => {
+      title = document.title // read now: the tab's title may have changed since the result opened
       document.title = `CineScout report - ${result.series_label || 'frequency scout'}`
       flushSync(() => setAt(new Date()))
     }
