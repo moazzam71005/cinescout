@@ -34,12 +34,12 @@ export function Analysing({ status, lost, neural, onCancel }: { status?: JobStat
         </div>
         <div className="run-side">
           <div className="row spread">
-            <h1 className="title" id="h-run">Analysing the series</h1>
+            <h1 className="title" id="h-run">{lost ? 'The analysis stopped' : 'Analysing the series'}</h1>
             <span className="mono caption elapsed" aria-label={`${secs} seconds elapsed`}>
               {String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}
             </span>
           </div>
-          {stage === 'queued' && (
+          {status?.stage === 'queued' && !lost && (
             <p className="muted callout" role="status">
               Waiting in line{status?.queue_position ? ` (position ${status.queue_position})` : ''}. This starts automatically.
             </p>
