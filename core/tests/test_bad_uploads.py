@@ -217,3 +217,19 @@ def test_a_zip_with_a_whole_cine_is_refused_before_any_image_is_analysed(monkeyp
         analyse([("cine.zip", zipped(series_files()))], segmenter=None, use_llm=False)
     assert e.value.issues[0].code == "TOO_MANY" and "13 images" in e.value.issues[0].message
     assert len(read_series([("scout.zip", zipped(series_files(n=12)))])[0].images) == 12
+
+
+@pytest.mark.parametrize("skip, text", [((3,), "Image 3 is missing"), ((3, 9), "Images 3 and 9 are missing"),
+                                        ((1, 3, 9), "Images 1, 3 and 9 are missing")])
+def test_missing_images_are_named_in_a_proper_sentence(skip, text):
+    assert read_series(series_files(skip=skip))[1][0].message == f"{text} from the series."
+
+
+def test_counts_in_messages_agree_with_their_noun():
+    notes = [("a.txt", b"x"), ("b.txt", b"y")]
+    assert read_series(series_files() + notes[:1])[1][0].message == "1 file that is not an image was skipped."
+    assert read_series(series_files() + notes)[1][0].message == "2 files that are not images were skipped."
+    for n, text in ((1, "Only 1 image was found"), (4, "Only 4 images were found")):
+        with pytest.raises(IngestError) as e:
+            read_series(series_files(n=n))
+        assert e.value.issues[0].message.startswith(text)

@@ -17,15 +17,15 @@ describe('warnings on the result', () => {
     expect(within(note).getByText('Fix for REPEATED_IMAGE.')).toBeTruthy()
   })
   it('stays quiet when there is nothing to act on', () => {
-    show([issue('SKIPPED_FILES', '1 non-image file(s) were skipped.')])
+    show([issue('SKIPPED_FILES', '1 file that is not an image was skipped.')])
     expect(screen.queryByRole('note', { name: 'Check before you use this result' })).toBeNull()
   })
   it('prints them too', () => {
-    show([issue('MISSING_IMAGES', 'Image(s) 1 are missing from the series.')])
+    show([issue('MISSING_IMAGES', 'Image 1 is missing from the series.')])
     act(() => { window.dispatchEvent(new Event('beforeprint')) })
     const doc = document.querySelector('article.pr') as HTMLElement
     expect(within(doc).getByRole('heading', { name: 'Check before you use this result' })).toBeTruthy()
-    expect(within(doc).getByText('Image(s) 1 are missing from the series.')).toBeTruthy()
+    expect(within(doc).getByText('Image 1 is missing from the series.')).toBeTruthy()
     act(() => { window.dispatchEvent(new Event('afterprint')) })
   })
 })

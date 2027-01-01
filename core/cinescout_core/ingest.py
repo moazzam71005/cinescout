@@ -191,7 +191,8 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
         raise IngestError([Issue("NO_DICOM", "block", "No DICOM images were found in the upload.",
                                  "Upload the folder of the frequency-scout series, or a .zip of it.")])
     if skipped:
-        issues.append(Issue("SKIPPED_FILES", "warn", f"{skipped} non-image file(s) were skipped.",
+        issues.append(Issue("SKIPPED_FILES", "warn", "1 file that is not an image was skipped." if skipped == 1 else
+                            f"{skipped} files that are not images were skipped.",
                             "No action needed."))
 
     uids = sorted({str(getattr(d, "SeriesInstanceUID", "")) for d in datasets})
@@ -207,7 +208,8 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
 
     if len(datasets) < 5:
         raise IngestError([Issue("TOO_FEW", "block",
-                                 f"Only {len(datasets)} image(s) were found; at least 5 are needed.",
+                                 f"Only {len(datasets)} {'image was' if len(datasets) == 1 else 'images were'} found; "
+                                 "at least 5 are needed.",
                                  "Upload the complete frequency-scout series.")])
 
     if len(datasets) > MAX_IMAGES:
@@ -285,7 +287,8 @@ def read_series(files: Iterable[tuple[str, bytes]]) -> tuple[Series, list[Issue]
     missing = sorted(set(full) - set(numbers))
     if missing:
         issues.append(Issue("MISSING_IMAGES", "warn",
-                            f"Image(s) {', '.join(map(str, missing))} are missing from the series.",
+                            (f"Image {missing[0]} is" if len(missing) == 1 else
+                             f"Images {', '.join(map(str, missing[:-1]))} and {missing[-1]} are") + " missing from the series.",
                             "Results use the images present; image numbers follow the scanner's numbering."))
 
     fs = _number(first, "MagneticFieldStrength")
