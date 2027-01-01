@@ -19,6 +19,12 @@ export function listImages(ns: number[]): string {
   return `${ns.length === 1 ? 'image' : 'images'} ${text}`
 }
 
+/** The acceptable images by name. An image missing from the upload leaves a gap instead of being counted in. */
+export const acceptableText = (window: number[]) => {
+  const text = listImages(window)
+  return window.length === 1 ? `Only ${text}` : text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 export const pct = (x: number | null | undefined) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`)
 
 export const num3 = (x: number | null | undefined) => (x == null ? '—' : x.toFixed(3))

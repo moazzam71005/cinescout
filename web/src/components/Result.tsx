@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CircleHalf, Question, Warning, WarningCircle } from '@phosphor-icons/react'
 import type { AnalysisResult } from '../api/client'
-import { altFor, fmtHz, num3, pct } from '../lib/format'
+import { acceptableText, altFor, fmtHz, num3, pct } from '../lib/format'
 import { cautions } from '../lib/report'
 import { Filmstrip } from './Filmstrip'
 import { Layered } from './Layered'
@@ -92,7 +92,7 @@ export function Result({ id, result }: { id: string; result: AnalysisResult }) {
               </div>
               <div className="callout row" style={{ gap: '.4rem' }}>
                 <span className="pill ok">Acceptable</span>
-                {sel.window.length > 1 ? `Images ${sel.window[0]}–${sel.window[sel.window.length - 1]}` : `Only image ${sel.image_no}`}
+                {acceptableText(sel.window)}
               </div>
               <dl className="kv">
                 <dt>Homogeneity over heart</dt><dd>{num3(pick?.homogeneity)}</dd>

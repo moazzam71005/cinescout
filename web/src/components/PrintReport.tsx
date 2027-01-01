@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { AnalysisResult } from '../api/client'
-import { fmtHz, num3, pct } from '../lib/format'
+import { acceptableText, fmtHz, num3, pct } from '../lib/format'
 import { cautions, howChosen, limitOf, REASONING, standing, stripCitations } from '../lib/report'
 import { VOTER, toolsOf } from '../lib/markers'
 import { Curve } from './Curve'
 import { Wordmark } from './Wordmark'
 import './print.css'
-
-const range = (w: number[]) => (w.length > 1 ? `Images ${w[0]} to ${w[w.length - 1]}` : 'This image only')
 
 /** The A4 report. It is in the page only while the browser prints, from the button or from Ctrl+P. */
 export function PrintReport({ result }: { result: AnalysisResult }) {
@@ -71,7 +69,7 @@ function Doc({ result, at }: { result: AnalysisResult; at: Date }) {
             : <p className="pr-hz">{sel.abstain_reason}</p>}
           {pick && (
             <dl>
-              <dt>Acceptable range</dt><dd>{range(sel.window)}</dd>
+              <dt>Acceptable range</dt><dd>{acceptableText(sel.window)}</dd>
               <dt>Signal homogeneity</dt><dd>{num3(pick.homogeneity)}</dd>
               <dt>Heart muscle in a dark band</dt><dd>{pct(pick.banded_fraction)}</dd>
               {d && <><dt>How it was chosen</dt><dd>{howChosen(d)}</dd></>}
