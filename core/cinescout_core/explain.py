@@ -209,7 +209,9 @@ def template_report(facts: list[Fact], sel: Selection, decision=None) -> list[di
             hz = "0" if off.value == 0 else f"{off.value:+g}"
             rec.append(f"On the scanner, set the frequency offset to {hz} Hz [{off.id},{sign.id}].")
         lo, hi = win.value[0], win.value[-1]
-        rec.append(f"Images {lo} to {hi} are also acceptable [{win.id}]." if lo != hi
+        whole = hi - lo + 1 == len(win.value)   # an image missing from the upload is not acceptable, it is unknown
+        named = f"Images {lo} to {hi}" if whole else _spans(win.value).capitalize()
+        rec.append(f"{named} are also acceptable [{win.id}]." if lo != hi
                    else f"No neighbouring image is within the acceptable range [{win.id}].")
 
     order = {v: i for i, v in enumerate(SHORT.values())}

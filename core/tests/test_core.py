@@ -546,3 +546,15 @@ def test_a_hz_value_that_is_no_instruction_still_passes():
 def test_the_sign_is_checked_when_hertz_is_spelled_out():
     f = {"F1": Fact("F1", "offset", "offset of image 8", -25.0, "Hz", [8])}
     assert "wrong sign" in check_sentence("The offset of image 8 is +25 hertz [F1].", f, {8}, sign_confirmed=True)
+
+
+@pytest.mark.parametrize("skip, sentence", [
+    ((), "Images 7 to 9 are also acceptable"), ((9,), "Images 7, 8 and 10 are also acceptable")])
+def test_a_missing_image_is_not_called_acceptable(skip, sentence):
+    rows = [ImageMetrics(n, -150 + 25.0 * (n - 1), h, 0.0, 0.1, 100.0, 50.0)
+            for n, h in zip(range(6, 12), (0.5, 0.88, 0.9, 0.89, 0.5 if not skip else 0.87, 0.5)) if n not in skip]
+    sel = select(rows, load_config())
+    facts = build_facts(rows, sel, True, list(skip))
+    report = template_report(facts, sel)
+    assert any(s.startswith(sentence) for s in report[0]["sentences"])
+    assert verify_report(report, facts, [r.image_no for r in rows], True) == []
