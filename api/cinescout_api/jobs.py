@@ -38,7 +38,7 @@ class Job:
     result: Optional[AnalysisResult] = None
     finished: Optional[float] = None
     tmp: Optional[tempfile.TemporaryDirectory] = None
-    n_files: int = 0
+    names: list[str] = field(default_factory=list)   # file names as uploaded; kept in memory only
     options: dict = field(default_factory=dict)   # extra keyword arguments for the runner
 
     def cleanup(self):
@@ -72,11 +72,11 @@ class JobStore:
             waiting = sum(1 for j in self.jobs.values() if j.stage == "queued")
             if waiting >= self.max_waiting:
                 raise QueueFull()
-            job = Job(id=uuid.uuid4().hex, created=time.time(), n_files=len(files), options=options)
+            job = Job(id=uuid.uuid4().hex, created=time.time(), names=[n for n, _ in files], options=options)
             job.tmp = tempfile.TemporaryDirectory(prefix="cinescout-")
             root = Path(job.tmp.name)
-            for i, (name, data) in enumerate(files):
-                (root / f"{i:04d}_{Path(name).name or 'file'}").write_bytes(data)
+            for i, (_, data) in enumerate(files):  # never under the uploaded name: it may not be a valid one here
+                (root / f"{i:04d}").write_bytes(data)
             self.jobs[job.id] = job
         self.q.put(job.id)
         return job
@@ -119,7 +119,7 @@ class JobStore:
             try:
                 job.stage = "reading"
                 root = Path(job.tmp.name)
-                files = [(p.name.split("_", 1)[-1], p.read_bytes()) for p in sorted(root.iterdir())]
+                files = [(name, (root / f"{i:04d}").read_bytes()) for i, name in enumerate(job.names)]
                 job.cleanup()  # files are in memory now; delete the upload before analysing (OV12)
 
                 def progress(stage: str):
@@ -140,5 +140,5 @@ class JobStore:
                 job.finished = time.time()
                 # for sizing the server: no file names, results or patient data
                 log.info("analysis %s: waited %.1f s, ran %.1f s, %d files", final, started - job.created,
-                         job.finished - started, job.n_files)
+                         job.finished - started, len(job.names))
                 job.stage = final

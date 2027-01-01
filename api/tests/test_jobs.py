@@ -61,3 +61,24 @@ def test_an_expired_waiting_upload_is_deleted_and_never_analysed():
     finish(store, last)
     assert seen == ["first", "new"]
     assert not Path(folder).exists()
+
+
+def test_any_file_name_survives_the_upload():
+    """On Windows ':' used to empty the file without a word, and '?' or a very long name stopped the upload."""
+    got = []
+    store = JobStore(lambda files, progress: got.extend(files) or quick(files, progress))
+    files = [("IM:001.dcm", b"a"), ("what?*.dcm", b"b"), ("x" * 300, b"c"), ("folder/IM1.dcm", b"d"), ("../../up.dcm", b"e"), ("", b"f")]
+    finish(store, store.submit(files))
+    assert got == files
+
+
+def test_uploaded_names_are_never_written_to_disk():
+    """A file name can hold a patient's name."""
+    gate, on_disk = threading.Event(), []
+    store = JobStore(lambda files, progress: gate.wait(10) and quick(files, progress))
+    store.submit(FILES)
+    waiting = store.submit([("Doe_Jane.dcm", b"x")])
+    on_disk = [p.name for p in Path(waiting.tmp.name).iterdir()]
+    gate.set()
+    finish(store, waiting)
+    assert on_disk == ["0000"]
