@@ -20,7 +20,7 @@ NUM = re.compile(r"(?<![A-Za-z])[-+−]?\d+(?:\.\d+)?")
 _RANGE = r"(?:to|through|–|-)"
 IMAGE_REF = re.compile(rf"\bimages?\s+\d+(?:\s*(?:,\s*(?:and|or)\b|,|and\b|or\b|{_RANGE})\s*\d+)*", re.I)
 IMAGE_RANGE = re.compile(rf"(\d+)\s*{_RANGE}\s*(\d+)", re.I)
-SIGNED_HZ = re.compile(r"(?<![\w.])([-+−])(\d+(?:\.\d+)?)\s*hz\b", re.I)
+SIGNED_HZ = re.compile(r"(?<![\w.])([-+−])(\d+(?:\.\d+)?)\s*(?:hz|hertz)\b", re.I)
 COMPARATIVE = re.compile(r"\b(lowest|highest|best|worst|most|least|only|all|every|strongest|weakest|minimum|maximum)\b", re.I)
 RANK_KINDS = {"rank_homogeneity", "worst_banding", "pick", "window", "count", "abstain", "vote", "tool", "decision",
               "rank_candidates_homogeneity", "rank_candidates_banding", "rule", "rank_banding", "ruled_out",
@@ -29,7 +29,8 @@ FORBIDDEN = re.compile(
     r"\b(diagnos\w*|disease|patholog\w*|infarct\w*|ischemi\w*|ischaemi\w*|cardiomyopath\w*|ejection|"
     r"temporal(ly)?\s+(instab\w*|variab\w*)|cardiac motion|wall motion|motion artefact|motion artifact|"
     r"safe(ly|ty)?|guarantee\w*|definitely|certainly)\b", re.I)
-HZ_INSTRUCTION = re.compile(r"\b(set|enter|use|tune|adjust|choose|select|apply)\b[^.]{0,60}?[-+−]?\d+\s*hz\b", re.I)
+# The gap may hold a decimal point, but no full stop: "12.5 Hz" is as much an instruction as "12 Hz".
+HZ_INSTRUCTION = re.compile(r"\b(set|enter|use|tune|adjust|choose|select|apply)\b(?:[^.]|\.(?=\d)){0,60}?\d\s*(?:hz|hertz)\b", re.I)
 
 
 @dataclass

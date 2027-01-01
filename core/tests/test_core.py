@@ -524,3 +524,25 @@ def test_every_way_of_listing_images_is_checked(sentence):
 def test_a_range_also_speaks_for_the_images_inside_it():
     assert check_sentence("Images 7 to 9 are even [F1].", _LISTED, set(range(1, 14)), True) == "image 8 is not in the cited facts"
     assert check_sentence("Images 7 to 9 are even [F1].", _LISTED, {7, 9}, True) is None  # 8 was never uploaded
+
+
+@pytest.mark.parametrize("sentence", [
+    "Set the frequency offset to 12.5 Hz [F1].", "Set the frequency offset to +12.5 Hz [F1].",
+    "Enter 12.5 hertz on the scanner [F1].", "Use image 8, at 12.5Hz [F1]."])
+def test_a_decimal_or_spelled_out_hz_instruction_is_refused_too(sentence):
+    """The decimal point used to end the search, so "12.5 Hz" passed where "12 Hz" was refused."""
+    f = {"F1": Fact("F1", "offset", "offset of image 8", 12.5, "Hz", [8])}
+    assert "Hz instruction" in check_sentence(sentence, f, {8}, sign_confirmed=False)
+    assert check_sentence(sentence, f, {8}, sign_confirmed=True) is None
+
+
+def test_a_hz_value_that_is_no_instruction_still_passes():
+    f = {"F1": Fact("F1", "null_distance", "null distance of image 8", 37.5, "Hz", [8])}
+    for s in ("The offset of image 8 is 37.5 Hz away from its dark band [F1].",
+              "Use image 8 [F1]. Its dark band is 37.5 Hz away [F1]."):
+        assert check_sentence(s, f, {8}, sign_confirmed=False) is None
+
+
+def test_the_sign_is_checked_when_hertz_is_spelled_out():
+    f = {"F1": Fact("F1", "offset", "offset of image 8", -25.0, "Hz", [8])}
+    assert "wrong sign" in check_sentence("The offset of image 8 is +25 hertz [F1].", f, {8}, sign_confirmed=True)
