@@ -6,6 +6,7 @@ import { Analysing } from './components/Analysing'
 import { Result } from './components/Result'
 import { Landing } from './components/Landing'
 import { SignIn } from './components/SignIn'
+import { isJunk } from './lib/files'
 import { storage } from './lib/storage'
 
 type View =
@@ -127,7 +128,7 @@ export default function App() {
     const run = {}
     active.current = run
     try {
-      const { id } = await api.create(files, neural)
+      const { id } = await api.create(files.filter((f) => !isJunk(f)), neural)
       if (active.current !== run) return // signed out while uploading
       setView({ kind: 'run', id })
       watch(id, run)

@@ -105,3 +105,18 @@ describe('printing', () => {
     expect(document.title).toBe('Result ready · CineScout')
   })
 })
+
+describe('what is uploaded', () => {
+  it('leaves out the files the page does not count, so they cannot break the limit', async () => {
+    server['/api/analyses'] = { status: 202, body: { id: 'j' } }
+    const { container } = render(<App />)
+    await settle()
+    const files = ['a.dcm', 'DICOMDIR', '.DS_Store', 'b.dcm'].map((n) => new File(['x'], n))
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files } })
+    expect(screen.getByText(/^2 files/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Analyse' }))
+    await settle()
+    const body = vi.mocked(fetch).mock.calls.find(([p]) => p === '/api/analyses')![1]!.body as FormData
+    expect(body.getAll('files').map((f) => (f as File).name)).toEqual(['a.dcm', 'b.dcm'])
+  })
+})
